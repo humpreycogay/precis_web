@@ -1,0 +1,254 @@
+/* Christmas dressing for the loading scenes.
+ *
+ * Pairs with festive.js. pick.js writes this sheet in after the scene's own,
+ * in December only, so everything below can simply restate a scene's values:
+ * equal specificity, later in the cascade, and gone again in January without
+ * a line of loader.css, sorter.css or crew.css having changed.
+ *
+ * Three parts:
+ *   1. the season's palette, swapped in through each scene's custom properties
+ *   2. one or two props per scene (gift-wrapped cubes, a candy-cane gate,
+ *      Santa hats for the crew)
+ *   3. the .xm layer festive.js adds to every scene: string lights and snow
+ */
+
+/* ===================================================================== *
+ * 1. palette
+ * ===================================================================== */
+
+/* Only the accents move. Paper, board, cards and machines keep the values the
+   scenes share with the page, so the hand-off still does not shift its colour.
+   Blue, violet and cyan become berry red, pine and gold; red, green and amber
+   were Christmas colours already. */
+.pl, .pl-flight,
+.sl, .sl-flight,
+.cw, .cw-flight {
+  --xm-red: #d2383f;
+  --xm-pine: #1c8a57;
+  --xm-gold: #e3b23c;
+  --xm-snow: light-dark(#b9c7d9, #ffffff);
+  --xm-wire: light-dark(#4a5a52, #7f9488);
+  --xm-headline: light-dark(#c0313a, #ff8589);
+  --xm-garland: light-dark(#9ccfb1, #2c6e4f);
+}
+
+.pl, .pl-flight {
+  --pl-blue: var(--xm-red);
+  --pl-violet: var(--xm-pine);
+  --pl-cyan: var(--xm-gold);
+  --pl-rail: var(--xm-garland);
+  --pl-rail-soft: light-dark(#d3ebdc, #1f4534);
+}
+
+.sl, .sl-flight {
+  --sl-blue: var(--xm-red);
+  --sl-violet: var(--xm-pine);
+  --sl-cyan: var(--xm-gold);
+  --sl-rail: var(--xm-garland);
+}
+
+.cw, .cw-flight {
+  --cw-blue: var(--xm-red);
+  --cw-violet: var(--xm-pine);
+  --cw-cyan: var(--xm-gold);
+  --cw-rail: var(--xm-garland);
+}
+
+.pl__headline span,
+.sl__headline span,
+.cw__headline span {
+  color: var(--xm-headline);
+}
+
+/* A candy cane. Two pixels taller than the plain bar: at four the stripes are
+   too short to read as stripes. */
+.pl__progress,
+.sl__progress,
+.cw__progress {
+  height: 6px;
+}
+
+.pl__progress i,
+.sl__progress i,
+.cw__progress i {
+  background: repeating-linear-gradient(-55deg, var(--xm-red) 0 7px, #ffffff 7px 14px);
+}
+
+/* The wordmark sits where the string of lights hangs; move it clear. */
+.pl__brand,
+.sl__brand,
+.cw__brand {
+  top: clamp(40px, 6vh, 58px);
+}
+
+/* ===================================================================== *
+ * 2. props
+ * ===================================================================== */
+
+/* --- wire desk and sorting line: the source cubes are wrapped ----------
+ * A box's side faces take their fill from --fs and --fd as a whole
+ * `background`, so a ribbon is one more layer over the colour that was
+ * already there. The lid keeps its glyph plate: that is the gift tag. */
+.pl__node {
+  --xm-ribbon: var(--xm-red);
+  --fs: linear-gradient(90deg, transparent 38%, var(--xm-ribbon) 38% 62%, transparent 62%), var(--pl-node-side);
+  --fd: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--xm-ribbon) 72%, #000) 38% 62%, transparent 62%), var(--pl-node-side-dim);
+}
+
+.sl__node {
+  --xm-ribbon: var(--xm-red);
+  --fs: linear-gradient(90deg, transparent 38%, var(--xm-ribbon) 38% 62%, transparent 62%), var(--sl-node-side);
+  --fd: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--xm-ribbon) 72%, #000) 38% 62%, transparent 62%), var(--sl-node-side-dim);
+}
+
+.pl__node--2, .pl__node--4, .pl__node--6,
+.sl__node--2, .sl__node--4 {
+  --xm-ribbon: var(--xm-gold);
+}
+
+/* --- sorting line: candy-cane gate posts, and a warm scan --------------- */
+.sl__post {
+  --fs: repeating-linear-gradient(-45deg, var(--xm-red) 0 5px, #f6f7f9 5px 10px);
+  --fd: repeating-linear-gradient(-45deg, #a82b32 0 5px, #c9cdd4 5px 10px);
+}
+
+.sl__curtain {
+  background: linear-gradient(180deg, rgba(227, 178, 60, 0.1), rgba(227, 178, 60, 0.5));
+}
+
+/* --- workshop: the hard hats are Santa hats ------------------------------
+ * Red crown, and the box's sides become the white fur band. The overalls
+ * need nothing: the palette above already turns them red and green. */
+.cw__hat {
+  --ft: var(--xm-red);
+  --fs: #f6f7f9;
+  --fd: #d3d8df;
+}
+
+/* The bobble, seen from above like everything else in the scene. */
+.cw__hat > .f-top::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff;
+  content: "";
+  translate: -50% -50%;
+}
+
+/* ===================================================================== *
+ * 3. the festive layer
+ * ===================================================================== */
+
+/* Over the scene, so the snow falls in front of it, and never in the way of
+   anything: the layer is decoration on a page that is still loading. */
+.xm {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* --- string lights -------------------------------------------------------
+ * One span per bulb: its ::before is the length of wire sagging to it and its
+ * ::after the bulb. The row is wider than any screen and simply clipped, so
+ * the spacing never stretches. Shallow on purpose: on the page the same
+ * string hangs over the header, and has to stay above the navigation's text.
+ * Keep the numbers in step with .christmas-light in App.css -- see
+ * LIGHT_COUNT in festive.js for why. */
+.xm__lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+}
+
+.xm__light {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 24px;
+  color: var(--xm-red);
+}
+
+.xm__light:nth-child(4n + 2) { color: var(--xm-gold); }
+.xm__light:nth-child(4n + 3) { color: #23a367; }
+.xm__light:nth-child(4n + 4) { color: #4c8df0; }
+
+.xm__light::before {
+  position: absolute;
+  top: -9px;
+  right: 0;
+  left: 0;
+  height: 18px;
+  border-bottom: 1.5px solid var(--xm-wire);
+  border-radius: 0 0 50% 50%;
+  content: "";
+}
+
+.xm__light::after {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 11px;
+  box-sizing: border-box;
+  border-top: 2px solid var(--xm-wire);
+  border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+  background: currentColor;
+  box-shadow: 0 2px 7px 0 currentColor;
+  content: "";
+  animation: xm-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+/* Three phases off a prime-ish stride, so no run of neighbours blinks as one. */
+.xm__light:nth-child(3n + 2)::after { animation-delay: -0.8s; }
+.xm__light:nth-child(3n + 3)::after { animation-delay: -1.6s; }
+.xm__light:nth-child(5n + 1)::after { animation-duration: 3.1s; }
+
+@keyframes xm-twinkle {
+  0%, 35% { opacity: 1; }
+  100%    { opacity: 0.45; box-shadow: 0 2px 3px 0 currentColor; }
+}
+
+/* --- snow -------------------------------------------------------------- */
+.xm__flake {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--xm-snow);
+  opacity: var(--fade);
+  animation: xm-fall var(--fall) linear var(--delay) infinite;
+}
+
+@keyframes xm-fall {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(var(--sway), 52vh, 0); }
+  100% { transform: translate3d(0, 104vh, 0); }
+}
+
+/* --- exits ---------------------------------------------------------------
+ * On the burst, the layer leaves with the copy rather than riding the veil.
+ * On the binding exit it is left alone on purpose: the lights stay lit while
+ * the scene's pieces fly to the page, and fade with the paper -- over the
+ * page's own string, which hangs in the same place. */
+.pl.is-bursting .xm,
+.sl.is-bursting .xm,
+.cw.is-bursting .xm {
+  animation: xm-clear 280ms ease-in forwards;
+}
+
+@keyframes xm-clear {
+  to { opacity: 0; }
+}
+
+/* The scenes drop their wordmark on short screens and tighten everything
+   else; the snow would only crowd what is left. */
+@media (max-height: 520px) {
+  .xm__snow { display: none; }
+}

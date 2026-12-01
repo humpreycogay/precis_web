@@ -13,6 +13,10 @@
  *
  * To pin one scene for everybody, leave only its name in SCENES. To look at a
  * particular one, add ?loader=<name> to the address.
+ *
+ * In December every scene is also dressed for Christmas: festive.css and
+ * festive.js are loaded around it, and the scene picks them up by itself. See
+ * FESTIVE below; ?festive=on and ?festive=off override the calendar.
  */
 (function () {
   'use strict';
@@ -25,6 +29,17 @@
     ? asked[1]
     : SCENES[Math.floor(Math.random() * SCENES.length)];
 
+  /* December, plus New Year's Day -- the same dates as isChristmasSeason in
+     src/components/ChristmasDecor.jsx, which decorates the pages themselves.
+     Change both together. Date-gated so the dressing retires itself and comes
+     back next year with no deploy either way; to switch it off by hand, make
+     this false. */
+  var today = new Date();
+  var FESTIVE = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() === 1);
+
+  var forced = /[?&]festive=(on|off)(?:&|$)/.exec(window.location.search);
+  if (forced) FESTIVE = forced[1] === 'on';
+
   /* document.write, on purpose. Written during parsing, these two tags behave
      exactly like the static <link> and <script> they replace: the stylesheet
      blocks rendering and the script runs before the app bundle, so
@@ -33,9 +48,18 @@
      the app could then start before its loader had arrived -- with the boot
      splash mounting late and never being dismissed. This file is a plain
      same-origin parser-inserted script, which is the case document.write is
-     still reliable for. */
+     still reliable for.
+
+     The festive pair goes either side of the scene's own stylesheet and
+     script: its sheet after the scene's, because it overrides the scene's
+     colours at equal specificity, and its script before, because the scene
+     reads window.PrecisFestive as it starts. */
   document.write(
     '<link rel="stylesheet" href="/loader/' + name + '.css" />' +
+    (FESTIVE
+      ? '<link rel="stylesheet" href="/loader/festive.css" />' +
+        '<script src="/loader/festive.js"><\/script>'
+      : '') +
     '<script src="/loader/' + name + '.js"><\/script>'
   );
 })();

@@ -63,6 +63,13 @@
     'Assembling the brief'
   ];
 
+  /* In December pick.js loads festive.js ahead of this file, and the scene
+     takes its status copy from there and lets it hang the decorations (see
+     mount). The rest of the year there is no PrecisFestive and nothing below
+     changes. */
+  var FESTIVE = global.PrecisFestive ? global.PrecisFestive.copy('loader') : null;
+  if (FESTIVE && FESTIVE.kickers) KICKERS = FESTIVE.kickers;
+
   var NODE_COUNT = 7;
   var CARD_COUNT = 6;
   /* Which card (0-based) becomes the Rising Now panel in the binding exit: the
@@ -311,11 +318,14 @@
     brand.innerHTML = 'Precis<b>.</b>';
 
     var scene = buildScene();
-    var copy = buildCopy(opts.headline || 'Assembling today’s <span>edition.</span>');
+    var copy = buildCopy(
+      opts.headline || (FESTIVE && FESTIVE.headline) || 'Assembling today’s <span>edition.</span>'
+    );
 
     host.appendChild(brand);
     host.appendChild(scene.stage);
     host.appendChild(copy.copy);
+    if (FESTIVE) global.PrecisFestive.decorate(host);
 
     var timers = [];
 

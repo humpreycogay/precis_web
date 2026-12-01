@@ -5431,3 +5431,199 @@ mark.search-hit {
     grid-template-columns: 26px minmax(0, 1fr) auto;
   }
 }
+
+/* Christmas decoration (see ChristmasDecor.jsx). Above the sticky header (10) but
+   under the filter panel and its scrim (20+), so it never sits on top of a dialog. */
+.christmas-decor {
+  --christmas-red: #d2383f;
+  --christmas-gold: #e3b23c;
+  --christmas-pine: #1f7a4f;
+  --christmas-wire: #4a5a52;
+  /* Not white: on the light paper a white flake is invisible. */
+  --christmas-snow: #b9c7d9;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .christmas-decor {
+  --christmas-pine: #2f9163;
+  --christmas-wire: #7f9488;
+  --christmas-snow: #ffffff;
+}
+
+/* One span per bulb: its ::before is the length of wire sagging to it and its
+   ::after the bulb. The row is wider than any screen and simply clipped, so the
+   spacing never stretches. Shallow on purpose: it hangs over the header, and the
+   bulbs have to stay above the navigation's text. Keep the numbers in step with .xm__light in
+   public/loader/festive.css: the loading scene hands over to this string. */
+.christmas-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+}
+
+.christmas-light {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 24px;
+  color: var(--christmas-red);
+}
+
+.christmas-light:nth-child(4n + 2) { color: var(--christmas-gold); }
+.christmas-light:nth-child(4n + 3) { color: #23a367; }
+.christmas-light:nth-child(4n + 4) { color: #4c8df0; }
+
+.christmas-light::before {
+  position: absolute;
+  top: -9px;
+  right: 0;
+  left: 0;
+  height: 18px;
+  border-bottom: 1.5px solid var(--christmas-wire);
+  border-radius: 0 0 50% 50%;
+  content: "";
+}
+
+.christmas-light::after {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 11px;
+  box-sizing: border-box;
+  border-top: 2px solid var(--christmas-wire);
+  border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+  background: currentColor;
+  box-shadow: 0 2px 7px 0 currentColor;
+  content: "";
+  animation: christmas-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+/* Three phases off a prime-ish stride, so no run of neighbours blinks as one. */
+.christmas-light:nth-child(3n + 2)::after { animation-delay: -0.8s; }
+.christmas-light:nth-child(3n + 3)::after { animation-delay: -1.6s; }
+.christmas-light:nth-child(5n + 1)::after { animation-duration: 3.1s; }
+
+@keyframes christmas-twinkle {
+  0%, 35% { opacity: 1; }
+  100% { opacity: 0.45; box-shadow: 0 2px 3px 0 currentColor; }
+}
+
+.christmas-flake {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--christmas-snow);
+  opacity: var(--fade);
+  animation: christmas-fall var(--fall) linear var(--delay) infinite;
+}
+
+@keyframes christmas-fall {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--sway), 52vh, 0); }
+  100% { transform: translate3d(0, 104vh, 0); }
+}
+
+/* Two baubles on threads from the top edge, each thread drawn by the ::before
+   and the cap by the ::after. --drop is the thread's length, and also how far
+   above the bauble it has to pivot to swing from the top of the window.
+   Small, short and hard against the right edge: that keeps them inside the
+   header's height and in the page gutter, clear of the header's buttons and of
+   everything below it. */
+.christmas-bauble {
+  --drop: 30px;
+  --size: 17px;
+  position: absolute;
+  top: var(--drop);
+  right: 7px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.75) 0 9%, transparent 30%),
+    var(--bauble);
+  box-shadow: inset -2px -3px 4px rgba(0, 0, 0, 0.22);
+  transform-origin: 50% calc(-1 * var(--drop));
+  animation: christmas-swing 5s ease-in-out infinite alternate;
+}
+
+.christmas-bauble--red {
+  --bauble: var(--christmas-red);
+}
+
+.christmas-bauble--gold {
+  --bauble: var(--christmas-gold);
+  --drop: 18px;
+  --size: 13px;
+  right: 29px;
+  animation-duration: 4.2s;
+  animation-delay: -2s;
+}
+
+.christmas-bauble::before {
+  position: absolute;
+  bottom: 100%;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: var(--drop);
+  background: var(--christmas-wire);
+  content: "";
+}
+
+.christmas-bauble::after {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 32%;
+  width: 36%;
+  height: 4px;
+  border-radius: 2px 2px 0 0;
+  background: var(--christmas-wire);
+  content: "";
+}
+
+@keyframes christmas-swing {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+
+/* Tucked into the corner and kept small, so it stays in the page gutter rather
+   than over the first column. */
+.christmas-holly {
+  position: absolute;
+  bottom: -3px;
+  left: -3px;
+  width: clamp(44px, 5vw, 64px);
+  height: auto;
+}
+
+.christmas-holly-leaf {
+  fill: var(--christmas-pine);
+}
+
+.christmas-holly-vein {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.christmas-holly-berry {
+  fill: var(--christmas-red);
+  stroke: rgba(0, 0, 0, 0.18);
+  stroke-width: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-light::after,
+  .christmas-bauble {
+    animation: none;
+  }
+}

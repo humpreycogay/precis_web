@@ -6,6 +6,7 @@ import './index.css';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import App from './App.jsx';
 import AnalyticsTracker from './components/AnalyticsTracker.jsx';
+import ChristmasDecor from './components/ChristmasDecor.jsx';
 import PageMeta from './components/PageMeta.jsx';
 import { initTheme } from './components/ThemeToggle.jsx';
 import reportWebVitals from './reportWebVitals';
@@ -40,6 +41,7 @@ root.render(
         </Routes>
       </Suspense>
       <PageMeta />
+      <ChristmasDecor />
       <AnalyticsTracker />
     </BrowserRouter>
     <Analytics />

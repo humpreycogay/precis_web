@@ -18,6 +18,14 @@
     -->
     <link rel="stylesheet" href="crew.css" />
 
+    <!-- Add ?festive to the address to preview the Christmas dressing. In the
+         app, pick.js decides this from the date. -->
+    <script>
+      if (/[?&]festive(?:[=&]|$)/.test(window.location.search)) {
+        document.write('<link rel="stylesheet" href="festive.css" /><script src="festive.js"><\/script>');
+      }
+    </script>
+
     <style>
       /* Preview chrome only -- none of this ships with the loader. */
       body {
