@@ -1543,8 +1543,6 @@ function App() {
   // matches the active filters (editorial priority first; the carousel rotates through them).
   // With no single topic selected, the AI and Cyber Security leads rotate together;
   // the newest matching article is the fallback when nothing is flagged.
-  // Remove by identity rather than position so a lead cannot be duplicated in
-  // Latest News when it is not among the newest rows.
   //
   // A search is not an edition, so it does not get a front page: promoting one hit
   // to a hero would be the app making an editorial claim about a list the reader
@@ -1568,12 +1566,13 @@ function App() {
             article.is_lead && !Array.isArray(article.lead_topics)
           ));
         }
-        if (leads.length === 0 && sortedArticles.length > 0) leads = [sortedArticles[0]];
-        const leadSet = new Set(leads);
-        return {
-          top: leads,
-          rest: sortedArticles.filter((article) => !leadSet.has(article)),
-        };
+        // Flagged leads stay in Latest News at their own place in the timeline: a
+        // reader who scrolls past the carousel (it shows one story at a time) must
+        // not miss the day's biggest stories. Only the unflagged fallback is lifted
+        // out, since it is by definition the newest row and would otherwise sit
+        // directly under its own copy in the hero.
+        if (leads.length > 0) return { top: leads, rest: sortedArticles };
+        return { top: sortedArticles.slice(0, 1), rest: sortedArticles.slice(1) };
       })()),
     [sortedArticles, isSearching, applied.topics],
   );

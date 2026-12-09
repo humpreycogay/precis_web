@@ -94,7 +94,7 @@ describe('front page split', () => {
     expect(within(section).queryByText('Story 1')).not.toBeInTheDocument();
   });
 
-  test('a flagged matching article becomes lead without also appearing in Latest News', async () => {
+  test('a flagged matching article becomes lead and keeps its place in Latest News', async () => {
     axios.get.mockImplementation((url) => {
       if (url.includes('/api/trending')) return Promise.resolve({ data: [] });
       return Promise.resolve({ data: { items: ITEMS.map((article) => ({
@@ -109,7 +109,8 @@ describe('front page split', () => {
 
     const lead = document.querySelector('.lead-story');
     expect(within(lead).getByRole('heading', { level: 2 })).toHaveTextContent('Story 9');
-    expect(within(everythingElse()).queryByText('Story 9')).not.toBeInTheDocument();
+    // Once, not twice: the list carries the story at its own place in the timeline.
+    expect(within(everythingElse()).getAllByText('Story 9')).toHaveLength(1);
     expect(within(everythingElse()).getByText('Story 1')).toBeInTheDocument();
   });
 
@@ -155,7 +156,7 @@ describe('front page split', () => {
       .toHaveTextContent('Story 10');
   });
 
-  test('several leads for the topic rotate in a carousel and all leave Latest News', async () => {
+  test('several leads for the topic rotate in a carousel and all stay in Latest News', async () => {
     const leads = ['Story 9', 'Story 11', 'Story 13'];
     axios.get.mockImplementation((url) => {
       if (url.includes('/api/trending')) return Promise.resolve({ data: [] });
@@ -174,7 +175,7 @@ describe('front page split', () => {
       .getByRole('heading', { level: 2 });
     expect(activeHeadline()).toHaveTextContent('Story 9');
     for (const title of leads) {
-      expect(within(everythingElse()).queryByText(title)).not.toBeInTheDocument();
+      expect(within(everythingElse()).getAllByText(title)).toHaveLength(1);
     }
 
     fireEvent.click(within(carousel).getByRole('button', { name: 'Next lead story' }));
@@ -230,6 +231,6 @@ describe('front page split', () => {
     expect(activeHeadline()).toHaveTextContent('Story 9');
     fireEvent.click(within(carousel).getByRole('button', { name: 'Next lead story' }));
     expect(activeHeadline()).toHaveTextContent('Story 10');
-    expect(within(everythingElse()).queryByText('Story 10')).not.toBeInTheDocument();
+    expect(within(everythingElse()).getAllByText('Story 10')).toHaveLength(1);
   });
 });
