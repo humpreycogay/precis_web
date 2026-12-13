@@ -31,6 +31,9 @@ WITH latest AS (
     LEFT JOIN LATERAL (
       SELECT * FROM entity_candidate_scores s
        WHERE s.candidate_key = c.candidate_key
+       -- A score older than 48 hours is no score: the age at which the scorer's allocator
+       -- stops trusting one. Same bound and rationale as scoring/sql/qa-views.sql.
+         AND s.scored_at >= now() - interval '48 hours'
        ORDER BY s.scored_at DESC
        LIMIT 1
     ) s ON TRUE
@@ -39,11 +42,12 @@ WITH latest AS (
    -- hour of slack, so exactly one earlier extraction run is still shown. Was 9 hours for the
    -- old 8-hourly schedule. Change it with TREND_SCHEDULE_UTC, in both files.
    WHERE c.last_seen_at >= (SELECT max(last_seen_at) FROM entity_candidates) - interval '5 hours'
+     -- No current score, no row: an unscored or failed candidate used to rank on lift alone.
+     -- See scoring/sql/qa-views.sql.
+     AND s.trending_score IS NOT NULL
 ),
 ranked AS (
   SELECT *,
-         -- NULLS LAST so an unscored candidate is not treated as the quietest thing on the
-         -- internet; it simply has no external evidence yet.
          rank() OVER (ORDER BY lift DESC NULLS LAST)           AS r_lift,
          rank() OVER (ORDER BY trending_score DESC NULLS LAST) AS r_score
     FROM latest
