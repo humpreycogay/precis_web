@@ -15,9 +15,8 @@
 (function (global) {
   'use strict';
 
-  /* Same count and spacing as the site's own string (ChristmasDecor.jsx and
-     .christmas-light in App.css), so when a scene hands over to the page the
-     bulbs are already where the page hangs them. */
+  /* Enough bulbs, at the spacing in festive.css, to run past the widest
+     screen; the row is clipped rather than stretched. */
   var LIGHT_COUNT = 48;
   var FLAKE_COUNT = 30;
 

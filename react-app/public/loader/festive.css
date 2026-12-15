@@ -154,10 +154,9 @@
 /* --- string lights -------------------------------------------------------
  * One span per bulb: its ::before is the length of wire sagging to it and its
  * ::after the bulb. The row is wider than any screen and simply clipped, so
- * the spacing never stretches. Shallow on purpose: on the page the same
- * string hangs over the header, and has to stay above the navigation's text.
- * Keep the numbers in step with .christmas-light in App.css -- see
- * LIGHT_COUNT in festive.js for why. */
+ * the spacing never stretches. Shallow on purpose: the binding exit shows
+ * the page's header beneath it, and the string has to stay above the
+ * navigation's text. */
 .xm__lights {
   position: absolute;
   top: 0;
@@ -235,8 +234,8 @@
 /* --- exits ---------------------------------------------------------------
  * On the burst, the layer leaves with the copy rather than riding the veil.
  * On the binding exit it is left alone on purpose: the lights stay lit while
- * the scene's pieces fly to the page, and fade with the paper -- over the
- * page's own string, which hangs in the same place. */
+ * the scene's pieces fly to the page, and fade with the paper. The page
+ * itself is not decorated: the dressing belongs to the loading scenes only. */
 .pl.is-bursting .xm,
 .sl.is-bursting .xm,
 .cw.is-bursting .xm {

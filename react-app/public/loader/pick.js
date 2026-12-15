@@ -29,11 +29,10 @@
     ? asked[1]
     : SCENES[Math.floor(Math.random() * SCENES.length)];
 
-  /* December, plus New Year's Day -- the same dates as isChristmasSeason in
-     src/components/ChristmasDecor.jsx, which decorates the pages themselves.
-     Change both together. Date-gated so the dressing retires itself and comes
-     back next year with no deploy either way; to switch it off by hand, make
-     this false. */
+  /* December, plus New Year's Day. Only the loading scenes are dressed; the
+     pages themselves are not. Date-gated so the dressing retires itself and
+     comes back next year with no deploy either way; to switch it off by hand,
+     make this false. */
   var today = new Date();
   var FESTIVE = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() === 1);
 
