@@ -61,8 +61,8 @@ SELECT
   -- The stored excerpt (articles.excerpt, written at scrape time and published; see
   -- 2026-12-17_article_excerpt.sql). The CASE is the expression it was computed with and
   -- is only the fallback for a row that has no stored one yet, so the output is the same
-  -- either way. It goes, with body_text, once every row carries an excerpt. Same column,
-  -- name, type and position as before.
+  -- either way. body_text is still published and kept here (a decision, 2026-12-17), so
+  -- the fallback stays. Same column, name, type and position as before.
   COALESCE(
     a.excerpt,
     CASE
