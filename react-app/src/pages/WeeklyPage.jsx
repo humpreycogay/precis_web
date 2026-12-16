@@ -134,8 +134,7 @@ const WeeklyPanel = ({
       {summary && (
         <div className="weekly-edition">
           {hasEssay && (
-            <article className="frame weekly-read" aria-label="The week in brief">
-              <p className="weekly-label">The week in brief</p>
+            <article className="frame weekly-read" aria-label="The week's summary">
               {intro && <p className="weekly-lede">{intro}</p>}
               {paragraphs.length > 0 && (
                 <div className="weekly-paras">
@@ -298,8 +297,7 @@ const WeeklyPage = () => {
 
       <main className="trending-main tldr-main">
         <section className="trend-masthead">
-          <p className="masthead-kicker">The week in review</p>
-          <h1 className="trend-title">Weekly</h1>
+          <h1 className="trend-title">The Week in Review</h1>
         </section>
 
         <div className="tldr-controls">

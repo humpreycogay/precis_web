@@ -5558,15 +5558,6 @@ mark.search-hit {
   gap: clamp(28px, 4vw, 44px);
 }
 
-.weekly-label {
-  margin: 0 0 14px;
-  color: var(--accent);
-  font-size: 0.73rem;
-  font-weight: 800;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-}
-
 .weekly-lede {
   margin: 0 0 20px;
   border-bottom: 1px solid var(--line);
