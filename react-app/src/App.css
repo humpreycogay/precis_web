@@ -5550,17 +5550,12 @@ mark.search-hit {
   padding: 8px 0 24px;
 }
 
-/* The write-up and its stories side by side: the reader can check a sentence
-   against the story it came from without scrolling away from it. */
+/* The write-up is the page: it takes the full column in reading-size type. The
+   stories it was written from follow it as a compact index of headlines and links. */
 .weekly-edition {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(28px, 4vw, 56px);
-  align-items: start;
-}
-
-.weekly-edition--stories-only {
-  grid-template-columns: minmax(0, 76ch);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 44px);
 }
 
 .weekly-label {
@@ -5577,15 +5572,23 @@ mark.search-hit {
   border-bottom: 1px solid var(--line);
   padding-bottom: 20px;
   color: var(--ink);
-  font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+  font-size: clamp(1.3125rem, 2.3vw, 1.75rem);
   font-weight: 500;
-  line-height: 1.45;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* Two columns of text on a wide screen: the full width as one column would run to
+   150 characters a line at this size. */
+.weekly-paras {
+  columns: 2 26rem;
+  column-gap: clamp(28px, 4vw, 56px);
 }
 
 .weekly-para {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   color: var(--ink-soft);
-  font-size: 1rem;
+  font-size: 1.125rem;
   line-height: 1.65;
 }
 
@@ -5608,18 +5611,15 @@ mark.search-hit {
 .weekly-stories-head h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.1;
 }
 
-.weekly-stories-head p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 .weekly-story-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(20px, 2.5vw, 32px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -5627,23 +5627,20 @@ mark.search-hit {
 
 .weekly-story {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
   border-bottom: 1px solid var(--line);
-  padding: 16px 0;
-}
-
-.weekly-story:last-child {
-  border-bottom: none;
+  padding: 14px 0;
 }
 
 .weekly-story-rank {
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 
 .weekly-story-body {
@@ -5651,8 +5648,8 @@ mark.search-hit {
 }
 
 .weekly-story-title {
-  margin: 0 0 6px;
-  font-size: 1.125rem;
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -5668,16 +5665,16 @@ mark.search-hit {
 }
 
 .weekly-story-summary {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: var(--ink-soft);
-  font-size: 0.9375rem;
-  line-height: 1.55;
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .weekly-story-sources {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 
@@ -5693,11 +5690,11 @@ mark.search-hit {
 /* How widely the story was covered, in the Trending page's badge form. */
 .weekly-story-count {
   display: inline-block;
-  margin-right: 10px;
-  padding: 1px 6px;
+  margin-right: 8px;
+  padding: 1px 5px;
   color: var(--ink-soft);
   background: var(--neutral-200);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -5715,8 +5712,8 @@ mark.search-hit {
 }
 
 @media (max-width: 1040px) {
-  .weekly-edition {
-    grid-template-columns: minmax(0, 1fr);
+  .weekly-story-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -5750,9 +5747,12 @@ mark.search-hit {
     height: 40px;
   }
 
-  .weekly-story {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px;
+  .weekly-story-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .weekly-para {
+    font-size: 1.0625rem;
   }
 }
 

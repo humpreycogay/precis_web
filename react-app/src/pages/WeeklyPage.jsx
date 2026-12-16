@@ -132,14 +132,18 @@ const WeeklyPanel = ({
       )}
 
       {summary && (
-        <div className={`weekly-edition${hasEssay ? '' : ' weekly-edition--stories-only'}`}>
+        <div className="weekly-edition">
           {hasEssay && (
             <article className="frame weekly-read" aria-label="The week in brief">
               <p className="weekly-label">The week in brief</p>
               {intro && <p className="weekly-lede">{intro}</p>}
-              {paragraphs.map((paragraph) => (
-                <p key={paragraph} className="weekly-para">{paragraph}</p>
-              ))}
+              {paragraphs.length > 0 && (
+                <div className="weekly-paras">
+                  {paragraphs.map((paragraph) => (
+                    <p key={paragraph} className="weekly-para">{paragraph}</p>
+                  ))}
+                </div>
+              )}
               <p className="weekly-disclosure">
                 Written and fact-checked by AI models from the articles linked under each story.
                 Headlines are the publishers&rsquo; own.
@@ -149,8 +153,7 @@ const WeeklyPanel = ({
 
           <div className="weekly-stories">
             <div className="weekly-stories-head">
-              <h3>The stories</h3>
-              <p>Each one links to where it was reported</p>
+              <h3>The week&rsquo;s top stories</h3>
             </div>
             {stories.length === 0 ? (
               <p className="tldr-note">This week&rsquo;s stories are no longer available.</p>
