@@ -5450,6 +5450,9 @@ mark.search-hit {
   --weekly-jump-ink: #2c4a66;
   --weekly-focus: #ff6b6b;
   --weekly-tile: #416180;
+  /* Height of the masthead's controls: compact beside a mouse, a full touch
+     target on a phone (see the media query below). */
+  --weekly-control: 36px;
 }
 
 :root[data-theme="dark"] .weekly-page {
@@ -5503,32 +5506,33 @@ mark.search-hit {
 .weekly-masthead-inner {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding-top: 44px;
-  padding-bottom: 40px;
+  gap: 20px;
+  padding-top: 28px;
+  padding-bottom: 28px;
 }
 
 .weekly-heading {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
+/* The size, weight and face of .trend-title, the title of the TL;DR, Trending and
+   Threats pages, so this page's name is no louder than theirs. */
 .weekly-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(56px, 8vw, 112px);
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 0.92;
-  text-wrap: balance;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
+/* As .trend-standfirst. */
 .weekly-meta {
   margin: 0;
   color: var(--masthead-muted);
-  font-size: 1.125rem;
-  line-height: 1.45;
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 
 .weekly-controls {
@@ -5550,14 +5554,14 @@ mark.search-hit {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: var(--weekly-control);
   border: 0;
   border-radius: 0;
-  padding: 0 18px;
+  padding: 0 14px;
   color: var(--masthead-ink);
   background: transparent;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -5594,8 +5598,8 @@ mark.search-hit {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--weekly-control);
+  height: var(--weekly-control);
   border: 0;
   padding: 0;
   color: var(--masthead-ink);
@@ -5621,7 +5625,7 @@ mark.search-hit {
 .week-select select {
   flex: 1 1 auto;
   min-width: 0;
-  height: 44px;
+  height: var(--weekly-control);
   border: 0;
   border-radius: 0;
   padding: 0 8px;
@@ -5629,7 +5633,7 @@ mark.search-hit {
   /* A colour, not transparent: the open list takes its background from here. */
   background: var(--masthead-bg);
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -5638,8 +5642,9 @@ mark.search-hit {
 .weekly-share-btn {
   flex: none;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  /* The picker's height: its controls plus its border. */
+  width: calc(var(--weekly-control) + 2px);
+  height: calc(var(--weekly-control) + 2px);
   border: 1px solid var(--weekly-control-line);
   padding: 0;
   color: var(--masthead-ink);
@@ -5655,13 +5660,13 @@ mark.search-hit {
 .weekly-coverage {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .weekly-coverage-caption {
   margin: 0;
   color: var(--masthead-muted);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -5687,13 +5692,13 @@ mark.search-hit {
 .weekly-strip-block {
   display: flex;
   align-items: center;
-  height: 56px;
+  height: 40px;
   padding: 0 10px;
   overflow: hidden;
   color: #ffffff;
   background: var(--weekly-block);
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.25rem;
   font-weight: 800;
 }
 
@@ -5710,7 +5715,7 @@ mark.search-hit {
 .weekly-strip-label {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
@@ -6049,18 +6054,13 @@ mark.search-hit {
 }
 
 @media (max-width: 700px) {
+  .weekly-page {
+    --weekly-control: 44px;
+  }
+
   .weekly-masthead-inner {
-    gap: 24px;
-    padding-top: 28px;
-    padding-bottom: 28px;
-  }
-
-  .weekly-title {
-    font-size: 58px;
-  }
-
-  .weekly-meta {
-    font-size: 1rem;
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
 
   /* Each control takes the row, and its parts split it, so every target is a
