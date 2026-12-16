@@ -186,12 +186,16 @@ AS $$
     a.image_url,
     -- Identical to public.public_articles: the excerpt contract does not change
     -- just because the reader arrived via search.
-    CASE
-      WHEN a.body_text IS NULL OR btrim(a.body_text) = '' THEN NULL
-      WHEN length(regexp_replace(a.body_text, '\s+', ' ', 'g')) > 360
-        THEN left(regexp_replace(a.body_text, '\s+', ' ', 'g'), 360) || '…'
-      ELSE regexp_replace(a.body_text, '\s+', ' ', 'g')
-    END AS excerpt,
+    -- The stored excerpt first; the CASE is only the fallback for a row without one.
+    COALESCE(
+      a.excerpt,
+      CASE
+        WHEN a.body_text IS NULL OR btrim(a.body_text) = '' THEN NULL
+        WHEN length(regexp_replace(a.body_text, '\s+', ' ', 'g')) > 360
+          THEN left(regexp_replace(a.body_text, '\s+', ' ', 'g'), 360) || '…'
+        ELSE regexp_replace(a.body_text, '\s+', ' ', 'g')
+      END
+    ) AS excerpt,
     a.fetched_at,
     a.summary,
     a.tags,

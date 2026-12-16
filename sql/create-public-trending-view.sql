@@ -38,10 +38,11 @@ WITH latest AS (
        LIMIT 1
     ) s ON TRUE
    -- Only candidates a recent extraction still produced; entity_candidates is never pruned.
-   -- Same filter and rationale as scoring/sql/qa-views.sql: one scheduler gap (4h) plus an
-   -- hour of slack, so exactly one earlier extraction run is still shown. Was 9 hours for the
-   -- old 8-hourly schedule. Change it with TREND_SCHEDULE_UTC, in both files.
-   WHERE c.last_seen_at >= (SELECT max(last_seen_at) FROM entity_candidates) - interval '5 hours'
+   -- Same filter and rationale as scoring/sql/qa-views.sql: one scheduler gap (12h, the
+   -- twice-daily TREND_SCHEDULE_UTC) plus an hour of slack, so exactly one earlier extraction
+   -- run is still shown. Was 5 hours for the old 4-hourly schedule, which on two runs a day
+   -- reached no earlier run. Change it with TREND_SCHEDULE_UTC, in both files.
+   WHERE c.last_seen_at >= (SELECT max(last_seen_at) FROM entity_candidates) - interval '13 hours'
      -- No current score, no row: an unscored or failed candidate used to rank on lift alone.
      -- See scoring/sql/qa-views.sql.
      AND s.trending_score IS NOT NULL

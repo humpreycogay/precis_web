@@ -58,12 +58,20 @@ SELECT
   author,
   published_at,
   image_url,
-  CASE
-    WHEN body_text IS NULL OR btrim(body_text) = '' THEN NULL
-    WHEN length(regexp_replace(body_text, '\s+', ' ', 'g')) > 360
-      THEN left(regexp_replace(body_text, '\s+', ' ', 'g'), 360) || '…'
-    ELSE regexp_replace(body_text, '\s+', ' ', 'g')
-  END AS excerpt,                   -- unchanged for now; remove after the UI migrates
+  -- The stored excerpt (articles.excerpt, written at scrape time and published; see
+  -- 2026-12-17_article_excerpt.sql). The CASE is the expression it was computed with and
+  -- is only the fallback for a row that has no stored one yet, so the output is the same
+  -- either way. It goes, with body_text, once every row carries an excerpt. Same column,
+  -- name, type and position as before.
+  COALESCE(
+    a.excerpt,
+    CASE
+      WHEN body_text IS NULL OR btrim(body_text) = '' THEN NULL
+      WHEN length(regexp_replace(body_text, '\s+', ' ', 'g')) > 360
+        THEN left(regexp_replace(body_text, '\s+', ' ', 'g'), 360) || '…'
+      ELSE regexp_replace(body_text, '\s+', ' ', 'g')
+    END
+  ) AS excerpt,
   fetched_at,
   summary,                          -- new: one sentence, written at scrape time. Appended
                                      -- last: CREATE OR REPLACE VIEW can only add columns at
