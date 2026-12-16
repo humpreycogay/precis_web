@@ -254,6 +254,9 @@ test('weekly lists the weeks, then reads the newest one for every topic', async 
   // A story's links are checked against the public view, never the articles table,
   // and the date travels as text so no server timezone can move it.
   assert.match(calls[1].text, /FROM public_articles p WHERE p\.url = src\.source->>'url'/);
+  // The story's picture comes from that same lookup, so it leaves with the article.
+  assert.match(calls[1].text, /'image_url', visible\.image_url/);
+  assert.match(calls[1].text, /array_agg\(shown\.image_url ORDER BY src\.ord\)/);
   assert.doesNotMatch(calls[1].text, /FROM\s+(?:public\.)?articles\b/i);
   assert.match(calls[1].text, /to_char\(w\.week_start, 'YYYY-MM-DD'\)/);
   assert.match(calls[1].text, /\$1::date/);

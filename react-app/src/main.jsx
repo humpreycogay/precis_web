@@ -49,6 +49,22 @@ root.render(
   </React.StrictMode>
 );
 
+// The boot splash is shown once per visit. Its scene mounts itself on
+// DOMContentLoaded, which comes after this module has run, so on a reload or a
+// second page in the same tab it used to arrive over a page that was already
+// drawing. Taking its mount point away before then is what stops it: with no
+// #precis-loader the scene has nowhere to mount. sessionStorage is the visit; where
+// it is unavailable the splash simply shows, as before.
+try {
+  if (window.sessionStorage.getItem('precis-loader-seen')) {
+    document.getElementById('precis-loader')?.remove();
+  } else {
+    window.sessionStorage.setItem('precis-loader-seen', '1');
+  }
+} catch {
+  // Storage is blocked: nothing to remember, nothing to skip.
+}
+
 // The loader in index.html covers the gap before this bundle has parsed and
 // painted. Two frames after the first render puts the dismissal after React has
 // committed, so the brief is on screen rather than a blank page.

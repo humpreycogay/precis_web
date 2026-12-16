@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect, useLayoutEffect, useRef, useState,
+} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 
@@ -55,34 +57,211 @@ const sourcesOf = (story) => (Array.isArray(story?.sources) ? story.sources : []
   .map((source) => ({ publisher: String(source?.publisher || '').trim(), url: safeHttpUrl(source?.url) }))
   .filter((source) => source.url);
 
-export const WeeklyStory = ({ story, rank }) => {
+const hostnameOf = (url) => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+};
+
+const wordsOf = (text) => String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+
+// Words a site adds to its own name in a page title; they say nothing about whose
+// name it is, so they are not what the match is made on.
+const TITLE_FILLER = new Set(['blog', 'news', 'the', 'official', 'newsroom']);
+
+// "Announcing Nano Banana 3 | Google Cloud Blog" -> "Announcing Nano Banana 3".
+// A publisher's page title often ends with its own name, which the source list
+// already gives. The text after the last "|" is dropped only when it names one of
+// this story's own publishers (by display name or web address); anything else after
+// a "|" may be part of the headline and is left alone. Display only: the stored
+// headline is not changed.
+export const displayHeadline = (title, sources = []) => {
+  const text = String(title || '').trim();
+  const cut = text.lastIndexOf('|');
+  if (cut <= 0) {
+    return text;
+  }
+
+  const head = text.slice(0, cut).trim();
+  const tail = wordsOf(text.slice(cut + 1)).filter((word) => !TITLE_FILLER.has(word));
+  if (!head || tail.length === 0) {
+    return text;
+  }
+
+  const named = sources.some((source) => {
+    const known = new Set([...wordsOf(source.publisher), ...wordsOf(hostnameOf(source.url))]);
+    return tail.every((word) => known.has(word));
+  });
+  return named ? head : text;
+};
+
+// What the page needs of one story, read once. short_name and key_phrase are
+// optional: no summary carries them yet, and each has a plain fallback below.
+const readStory = (story, index) => {
   const sources = sourcesOf(story);
-  const lead = sources[0]?.url;
-  const siteCount = Number(story.site_count) || 0;
+  const summary = String(story?.summary || '').trim();
+  const keyPhrase = String(story?.key_phrase || '').trim();
+
+  return {
+    rank: index + 1,
+    headline: displayHeadline(story?.title, sources),
+    shortName: String(story?.short_name || '').trim(),
+    summary,
+    // Bold only what is really in the text; a phrase that is not there is ignored.
+    keyPhrase: keyPhrase && summary.includes(keyPhrase) ? keyPhrase : '',
+    siteCount: Number(story?.site_count) || 0,
+    sources,
+    imageUrl: safeHttpUrl(story?.image_url),
+  };
+};
+
+// The publisher's image goes through the same-origin proxy, as on the TL;DR page:
+// the CSP only allows img-src 'self'.
+const proxiedImageUrl = (url) => (url ? `${API_BASE_URL}/api/image-proxy?url=${encodeURIComponent(url)}` : '');
+
+const summaryId = (rank) => `weekly-story-${rank}`;
+const sourceId = (rank) => `weekly-read-${rank}`;
+
+// One block per story, as wide as the number of sites that covered it. A story's
+// short name sits under its block when every name fits; they are hidden together
+// when one does not, because half a row of labels reads as missing data.
+const CoverageStrip = ({ stories, targetOf }) => {
+  const strip = useRef(null);
+  const [labelsFit, setLabelsFit] = useState(true);
+  const hasLabels = stories.some((story) => story.shortName);
+
+  useLayoutEffect(() => {
+    const node = strip.current;
+    if (!node || !hasLabels) {
+      return undefined;
+    }
+
+    // Hidden labels keep their boxes (see .weekly-strip-label), so they can be
+    // measured again when the window widens.
+    const measure = () => {
+      const labels = Array.from(node.querySelectorAll('.weekly-strip-label'));
+      setLabelsFit(labels.every((label) => label.scrollWidth <= label.clientWidth));
+    };
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [stories, hasLabels]);
 
   return (
-    <li className="weekly-story">
-      <span className="weekly-story-rank" aria-hidden="true">{String(rank).padStart(2, '0')}</span>
-      <div className="weekly-story-body">
+    <div className="weekly-coverage">
+      <p className="weekly-coverage-caption">Wider means more sites covered the story</p>
+      <nav
+        ref={strip}
+        className={`weekly-strip${hasLabels && labelsFit ? '' : ' weekly-strip--bare'}`}
+        aria-label="Jump to a story"
+        style={{
+          gridTemplateColumns: stories
+            .map((story) => `minmax(24px, ${Math.max(story.siteCount, 1)}fr)`)
+            .join(' '),
+        }}
+      >
+        {stories.map((story) => (
+          <a
+            key={story.rank}
+            href={`#${targetOf(story.rank)}`}
+            className={`weekly-strip-item${story.rank <= 2 ? ' weekly-strip-item--lead' : ''}`}
+            aria-label={`Story ${story.rank}, ${story.shortName || story.headline}, ${siteLabel(story.siteCount)}`}
+          >
+            <span className="weekly-strip-block">{story.rank}</span>
+            {hasLabels && <span className="weekly-strip-label">{story.shortName}</span>}
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+};
+
+const siteLabel = (count) => `${count} ${count === 1 ? 'site' : 'sites'}`;
+
+// The picture for one of the week's two biggest stories: the publisher's own image
+// when it has one and it loads, otherwise a plain tile with the story's name.
+const StoryGraphic = ({ story, href }) => {
+  const [failed, setFailed] = useState(false);
+  const src = proxiedImageUrl(story.imageUrl);
+  const name = story.shortName || story.headline;
+
+  return (
+    <a className="weekly-graphic" href={href}>
+      <span className="weekly-graphic-tile">
+        {/* The name is always there and the image is laid over it, so a slow
+            image shows the plain tile while it loads, not an empty box. */}
+        <span className="weekly-graphic-name" aria-hidden="true">{name}</span>
+        {src && !failed && (
+          <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        )}
+      </span>
+      <span className="weekly-graphic-caption">
+        <span className="weekly-graphic-rank">{story.rank}</span>
+        <span>{name}</span>
+      </span>
+    </a>
+  );
+};
+
+// One story's paragraph, ending in the number that jumps to its sources. The last
+// word and the number are kept together so the number never starts a line alone.
+const StoryParagraph = ({ story }) => {
+  const { summary, keyPhrase } = story;
+  const lastSpace = summary.lastIndexOf(' ');
+  const lead = summary.slice(0, lastSpace + 1);
+  const lastWord = summary.slice(lastSpace + 1);
+  const at = keyPhrase ? lead.indexOf(keyPhrase) : -1;
+
+  return (
+    <p className="weekly-para">
+      <span id={summaryId(story.rank)} className="weekly-jump-target">
+        {at >= 0 ? (
+          <>
+            {lead.slice(0, at)}
+            <strong>{keyPhrase}</strong>
+            {lead.slice(at + keyPhrase.length)}
+          </>
+        ) : lead}
+        <span className="weekly-para-end">
+          {lastWord}
+          {' '}
+          <a className="weekly-ref" href={`#${sourceId(story.rank)}`} aria-label={`Sources for story ${story.rank}`}>
+            {story.rank}
+          </a>
+        </span>
+      </span>
+    </p>
+  );
+};
+
+export const WeeklySource = ({ story }) => {
+  const lead = story.sources[0]?.url;
+
+  return (
+    <li className="weekly-source weekly-jump-target" id={sourceId(story.rank)}>
+      <span className="weekly-source-rank" aria-hidden="true">{story.rank}</span>
+      <div className="weekly-source-body">
         {/* The headline is the publisher's own, so it links to that publisher. */}
-        <h4 className="weekly-story-title">
+        <h3 className="weekly-source-title">
           {lead ? (
-            <a href={lead} target="_blank" rel="noopener noreferrer">{story.title}</a>
+            <a href={lead} target="_blank" rel="noopener noreferrer">{story.headline}</a>
           ) : (
-            story.title
+            story.headline
           )}
-        </h4>
-        <p className="weekly-story-summary">{story.summary}</p>
-        <p className="weekly-story-sources">
-          {siteCount > 1 && <span className="weekly-story-count">{siteCount} sites</span>}
-          {sources.length > 0 && <span className="weekly-story-read">Read at</span>}
-          {sources.map((source, index) => (
-            <span key={source.url}>
-              {index > 0 && <span aria-hidden="true"> &middot; </span>}
-              <a href={source.url} target="_blank" rel="noopener noreferrer">
-                {source.publisher || new URL(source.url).hostname}
-              </a>
-            </span>
+        </h3>
+        <p className="weekly-source-links">
+          {story.siteCount > 0 && <span className="weekly-source-count">{siteLabel(story.siteCount)}</span>}
+          {story.sources.map((source) => (
+            <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">
+              {source.publisher || hostnameOf(source.url)}
+            </a>
           ))}
         </p>
       </div>
@@ -91,35 +270,22 @@ export const WeeklyStory = ({ story, rank }) => {
 };
 
 const WeeklyPanel = ({
-  section, summary, weekStart, latestForTopic, onOpenWeek,
+  section, summary, stories, weekStart, latestForTopic, onOpenWeek, perStory, jumpTarget,
 }) => {
-  const stories = storiesOf(summary);
   const intro = String(summary?.intro || '').trim();
-  // When the composed write-up failed its check, `body` is the story summaries
-  // joined together: the list beside it already says exactly that.
-  const paragraphs = summary?.composed ? paragraphsOf(summary.body) : [];
-  const hasEssay = Boolean(intro) || paragraphs.length > 0;
-  const articleCount = Number(summary?.article_count) || 0;
+  // A week whose stories do not each carry a summary is shown as the write-up it
+  // was saved with, without numbers: where one story ends in it is not known. When
+  // that write-up failed its check, `body` is only the summaries joined.
+  const paragraphs = !perStory && summary?.composed ? paragraphsOf(summary.body) : [];
+  const hasText = perStory || paragraphs.length > 0;
 
   return (
     <section
-      className="weekly-section"
+      className="weekly-panel"
       role="tabpanel"
       id={`weekly-panel-${section.slug}`}
       aria-labelledby={`weekly-tab-${section.slug}`}
     >
-      <header className="weekly-head">
-        <h2 className="weekly-dateline">{formatWeekRange(weekStart, 'long')}</h2>
-        {summary && (
-          <p className="weekly-meta">
-            {stories.length} {stories.length === 1 ? 'story' : 'stories'}
-            {articleCount > 0 && ` from ${articleCount.toLocaleString('en-US')} ${section.title} articles`}
-            <span aria-hidden="true"> &middot; </span>
-            Updated {formatRelativeTime(summary.generated_at)}
-          </p>
-        )}
-      </header>
-
       {!summary && (
         <div className="weekly-empty">
           <p className="tldr-note">No {section.title} summary was published for this week.</p>
@@ -131,45 +297,40 @@ const WeeklyPanel = ({
         </div>
       )}
 
+      {summary && intro && <p className="weekly-lede">{intro}</p>}
+
+      {summary && stories.length > 0 && (
+        <div className="weekly-graphics">
+          {stories.slice(0, 2).map((story) => (
+            <StoryGraphic key={story.rank} story={story} href={`#${jumpTarget(story.rank)}`} />
+          ))}
+        </div>
+      )}
+
       {summary && (
-        <div className="weekly-edition">
-          {hasEssay && (
-            <article className="frame weekly-read" aria-label="The week's summary">
-              {intro && <p className="weekly-lede">{intro}</p>}
-              {paragraphs.length > 0 && (
-                <div className="weekly-paras">
-                  {paragraphs.map((paragraph) => (
-                    <p key={paragraph} className="weekly-para">{paragraph}</p>
-                  ))}
-                </div>
-              )}
+        <div className="weekly-columns">
+          {hasText && (
+            <article className="weekly-read" aria-label="The week's summary">
+              {perStory
+                ? stories.map((story) => <StoryParagraph key={story.rank} story={story} />)
+                : paragraphs.map((paragraph) => <p key={paragraph} className="weekly-para">{paragraph}</p>)}
               <p className="weekly-disclosure">
-                Written and fact-checked by AI models from the articles linked under each story.
+                Summaries are written and fact-checked by AI models from the linked articles.
                 Headlines are the publishers&rsquo; own.
               </p>
             </article>
           )}
 
-          <div className="weekly-stories">
-            <div className="weekly-stories-head">
-              <h3>The week&rsquo;s top stories</h3>
-            </div>
+          <section className="weekly-sources" aria-labelledby="weekly-read-title">
+            <h2 id="weekly-read-title">Read the full stories</h2>
             {stories.length === 0 ? (
               <p className="tldr-note">This week&rsquo;s stories are no longer available.</p>
             ) : (
-              <ol className="weekly-story-list">
-                {stories.map((story, index) => (
-                  <WeeklyStory key={`${index}-${story.title}`} story={story} rank={index + 1} />
-                ))}
+              <ol className="weekly-source-list">
+                {stories.map((story) => <WeeklySource key={story.rank} story={story} />)}
               </ol>
             )}
-            {!hasEssay && (
-              <p className="weekly-disclosure">
-                Summaries are written and fact-checked by AI models from the linked articles.
-                Headlines are the publishers&rsquo; own.
-              </p>
-            )}
-          </div>
+          </section>
         </div>
       )}
     </section>
@@ -277,6 +438,22 @@ const WeeklyPage = () => {
   const latestForTopic = weeks.find((week) => week.topics?.includes(activeSection.topic))?.week_start;
   const hasData = data !== null;
 
+  const stories = storiesOf(activeSummary).map(readStory);
+  // Numbered paragraphs need a summary for every story; see WeeklyPanel.
+  const perStory = stories.length > 0 && stories.every((story) => story.summary);
+  // Without them the strip and the graphics jump to the story's sources instead.
+  const jumpTarget = perStory ? summaryId : sourceId;
+  const articleCount = Number(activeSummary?.article_count) || 0;
+
+  // The boot splash (index.html, public/loader/) mounts late enough to land on a
+  // page that is already showing its stories. Once they are here it goes at once,
+  // without its exit animation.
+  useEffect(() => {
+    if (hasData) {
+      window.PrecisLoader?.destroy('#precis-loader', { immediate: true });
+    }
+  }, [hasData]);
+
   return (
     <div className="trending-page tldr-page weekly-page">
       <header className="site-header" id="top">
@@ -295,110 +472,149 @@ const WeeklyPage = () => {
         </div>
       </header>
 
-      <main className="trending-main tldr-main">
-        <section className="trend-masthead">
-          <h1 className="trend-title">The Week in Review</h1>
-        </section>
-
-        <div className="tldr-controls">
-          <div className="segmented-tabs" role="tablist" aria-label="Summary topic" onKeyDown={handleTabKeyDown}>
-            {SECTIONS.map((section) => {
-              const selected = section === activeSection;
-              const count = storiesOf(summaries[section.topic]).length;
-
-              return (
-                <button
-                  key={section.slug}
-                  ref={(node) => { tabRefs.current[section.slug] = node; }}
-                  type="button"
-                  role="tab"
-                  id={`weekly-tab-${section.slug}`}
-                  className="segmented-tab"
-                  aria-selected={selected}
-                  aria-controls={`weekly-panel-${section.slug}`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => selectTab(section)}
-                >
-                  {section.title}
-                  {hasData && count > 0 && (
-                    <span className="segmented-tab-count" aria-label={`${count} stories`}>{count}</span>
+      <main className="weekly-main">
+        <div className="weekly-masthead">
+          <div className="weekly-wrap weekly-masthead-inner">
+            <div className="weekly-heading">
+              <h1 className="weekly-title">The Week in Review</h1>
+              {weekStart && (
+                <p className="weekly-meta">
+                  {formatWeekRange(weekStart, 'long')}.
+                  {activeSummary && (
+                    <>
+                      {' '}
+                      {stories.length} {stories.length === 1 ? 'story' : 'stories'}
+                      {articleCount > 0 && ` from ${articleCount.toLocaleString('en-US')} ${activeSection.title} articles`}
+                      , updated {formatRelativeTime(activeSummary.generated_at)}.
+                    </>
                   )}
-                </button>
-              );
-            })}
-          </div>
+                </p>
+              )}
+            </div>
 
-          <div className="tldr-actions weekly-actions">
-            {weeks.length > 0 && (
-              <div className="week-picker" role="group" aria-label="Week">
-                <button
-                  type="button"
-                  className="week-step"
-                  onClick={() => openWeek(olderWeek)}
-                  disabled={!olderWeek}
-                  aria-label="Previous week"
-                  title={olderWeek ? formatWeekRange(olderWeek) : 'This is the earliest week'}
-                >
-                  <ChevronLeftIcon />
-                </button>
-                <label className="week-select">
-                  <span className="sr-only">Choose a week</span>
-                  <select value={weekStart} onChange={(event) => openWeek(event.target.value)}>
-                    {/* A linked week with no summary is not in the list; it still
-                        needs an option, or the control would name another week. */}
-                    {weekIndex < 0 && weekStart && (
-                      <option value={weekStart}>{formatWeekRange(weekStart)}</option>
-                    )}
-                    {weeks.map((week) => (
-                      <option key={week.week_start} value={week.week_start}>
-                        {formatWeekRange(week.week_start)}
-                        {week.week_start === latestWeek ? ' (latest)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="week-select-caret"><ChevronRightIcon /></span>
-                </label>
-                <button
-                  type="button"
-                  className="week-step"
-                  onClick={() => openWeek(newerWeek)}
-                  disabled={!newerWeek}
-                  aria-label="Next week"
-                  title={newerWeek ? formatWeekRange(newerWeek) : 'This is the latest week'}
-                >
-                  <ChevronRightIcon />
-                </button>
+            <div className="weekly-controls">
+              <div className="weekly-tabs" role="tablist" aria-label="Summary topic" onKeyDown={handleTabKeyDown}>
+                {SECTIONS.map((section) => {
+                  const selected = section === activeSection;
+                  const count = storiesOf(summaries[section.topic]).length;
+
+                  return (
+                    <button
+                      key={section.slug}
+                      ref={(node) => { tabRefs.current[section.slug] = node; }}
+                      type="button"
+                      role="tab"
+                      id={`weekly-tab-${section.slug}`}
+                      className="weekly-tab"
+                      aria-selected={selected}
+                      aria-controls={`weekly-panel-${section.slug}`}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => selectTab(section)}
+                    >
+                      {section.title}
+                      {hasData && count > 0 && (
+                        <span className="weekly-tab-count" aria-label={`${count} stories`}>{count}</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            <ShareButton
-              url={shareUrl}
-              title={weekStart ? `Precis Weekly: ${formatWeekRange(weekStart)}` : 'Precis Weekly'}
-              contentType="weekly"
-              className="tldr-share-btn"
-            />
+
+              <div className="weekly-actions">
+                {weeks.length > 0 && (
+                  <div className="week-picker" role="group" aria-label="Week">
+                    <button
+                      type="button"
+                      className="week-step"
+                      onClick={() => openWeek(olderWeek)}
+                      disabled={!olderWeek}
+                      aria-label="Previous week"
+                      title={olderWeek ? formatWeekRange(olderWeek) : 'This is the earliest week'}
+                    >
+                      <ChevronLeftIcon />
+                    </button>
+                    <label className="week-select">
+                      <span className="sr-only">Choose a week</span>
+                      <select value={weekStart} onChange={(event) => openWeek(event.target.value)}>
+                        {/* A linked week with no summary is not in the list; it still
+                            needs an option, or the control would name another week. */}
+                        {weekIndex < 0 && weekStart && (
+                          <option value={weekStart}>{formatWeekRange(weekStart)}</option>
+                        )}
+                        {weeks.map((week) => (
+                          <option key={week.week_start} value={week.week_start}>
+                            {formatWeekRange(week.week_start)}
+                            {week.week_start === latestWeek ? ' (latest)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="week-step"
+                      onClick={() => openWeek(newerWeek)}
+                      disabled={!newerWeek}
+                      aria-label="Next week"
+                      title={newerWeek ? formatWeekRange(newerWeek) : 'This is the latest week'}
+                    >
+                      <ChevronRightIcon />
+                    </button>
+                  </div>
+                )}
+                <ShareButton
+                  url={shareUrl}
+                  title={weekStart ? `Precis Weekly: ${formatWeekRange(weekStart)}` : 'Precis Weekly'}
+                  contentType="weekly"
+                  iconOnly
+                  className="weekly-share-btn"
+                />
+              </div>
+            </div>
+
+            {stories.length > 0 && <CoverageStrip stories={stories} targetOf={jumpTarget} />}
           </div>
         </div>
 
-        {!hasData && status === 'loading' && <p className="trend-note">Loading the week&hellip;</p>}
-        {status === 'error' && (
-          <p className="trend-note trend-note--error">
-            Could not load the weekly summary. Is the API running?
-          </p>
-        )}
-        {hasData && status !== 'error' && !weekStart && (
-          <p className="trend-note">No weekly summary has been published yet.</p>
-        )}
-        {hasData && status !== 'error' && weekStart && (
-          <div className="weekly-body" aria-busy={status === 'refreshing'}>
-            <WeeklyPanel
-              section={activeSection}
-              summary={activeSummary}
-              weekStart={weekStart}
-              latestForTopic={latestForTopic}
-              onOpenWeek={openWeek}
-            />
-          </div>
-        )}
+        <div className="weekly-wrap weekly-content">
+          {!hasData && status === 'loading' && <p className="trend-note">Loading the week&hellip;</p>}
+          {status === 'error' && (
+            <p className="trend-note trend-note--error">
+              Could not load the weekly summary. Is the API running?
+            </p>
+          )}
+          {hasData && status !== 'error' && !weekStart && (
+            <p className="trend-note">No weekly summary has been published yet.</p>
+          )}
+          {hasData && status !== 'error' && weekStart && (
+            <div className="weekly-body" aria-busy={status === 'refreshing'}>
+              <WeeklyPanel
+                section={activeSection}
+                summary={activeSummary}
+                stories={stories}
+                weekStart={weekStart}
+                latestForTopic={latestForTopic}
+                onOpenWeek={openWeek}
+                perStory={perStory}
+                jumpTarget={jumpTarget}
+              />
+              {olderWeek && (
+                // A link, not a button: it is another page of the archive, and it
+                // opens at the top like one.
+                <Link
+                  className="weekly-previous"
+                  to={{ search: new URLSearchParams(paramsFor(olderWeek, activeSection)).toString() }}
+                  onClick={() => document.getElementById('top')?.scrollIntoView?.()}
+                >
+                  <ChevronLeftIcon />
+                  <span className="weekly-previous-text">
+                    <span className="weekly-previous-label">Previous week</span>
+                    <span className="weekly-previous-range">{formatWeekRange(olderWeek)}</span>
+                  </span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
       </main>
       <SiteFooter />
     </div>

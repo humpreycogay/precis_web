@@ -5433,267 +5433,311 @@ mark.search-hit {
 }
 
 /* --- Weekly page (pages/WeeklyPage.jsx) -------------------------------------
-   The week's write-up beside the stories it was written from. It borrows the TL;DR
-   page's masthead, tabs and control row and the home page's framed panel; only the
-   week picker, the reading column and the numbered story list are new. */
+   The week told in one read: a navy masthead that carries the title, the controls
+   and a strip showing how widely each story was covered; then the intro, the
+   summary with one paragraph per story, and beside it the links to the originals.
+   Corners are square and nothing casts a shadow. Colours are the tokens above; the
+   few this page adds are the --weekly-* ones, each with a dark value. */
 
-/* Older week, the week itself, newer week: one bordered control, the same height
-   as the Share button beside it. */
-.week-picker {
-  display: inline-flex;
-  align-items: stretch;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--control-bg);
+.weekly-page {
+  /* Text beside the main text. --muted is 3.8:1 on the page background, which is
+     too faint for text this page asks people to read. */
+  --weekly-secondary: #5a5f66;
+  --weekly-rule: #c8cace;
+  --weekly-control-line: #6f8cab;
+  --weekly-block: #3a4f67;
+  --weekly-jump-bg: #dbe6f1;
+  --weekly-jump-ink: #2c4a66;
+  --weekly-focus: #ff6b6b;
+  --weekly-tile: #416180;
 }
 
-.week-step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  border: none;
-  padding: 0;
-  color: var(--ink-soft);
-  background: none;
-  cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+:root[data-theme="dark"] .weekly-page {
+  --weekly-secondary: var(--muted);
+  --weekly-rule: var(--neutral-250);
+  --weekly-control-line: #4f6276;
+  --weekly-block: #2a3a4c;
+  --weekly-jump-bg: #24384c;
+  --weekly-jump-ink: #dbe9f7;
+  --weekly-tile: #2f4a63;
 }
 
-.week-step:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--control-bg-hover);
-}
-
-.week-step:disabled {
-  color: var(--neutral-400);
-  cursor: default;
-}
-
-.week-select {
-  position: relative;
-  display: inline-flex;
-  border-inline: 1px solid var(--line);
-}
-
-.week-select select {
-  min-width: 0;
-  border: none;
-  border-radius: 0;
-  padding: 0 30px 0 12px;
-  color: var(--ink);
-  background: transparent;
-  cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  appearance: none;
-}
-
-.week-select select:hover {
-  background: var(--control-bg-hover);
-}
-
-/* The select's own arrow is removed above so the control matches the buttons
-   around it; this one is drawn in the text colour, which a background image
-   could not follow into the dark theme. */
-.week-select-caret {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  display: inline-flex;
-  color: var(--muted);
-  pointer-events: none;
-  transform: translateY(-50%) rotate(90deg);
-}
-
-.week-step:focus-visible,
-.week-select select:focus-visible,
-.weekly-story a:focus-visible {
-  outline: 2px solid var(--accent);
+.weekly-page a:focus-visible,
+.weekly-page button:focus-visible,
+.weekly-page select:focus-visible {
+  outline: 3px solid var(--weekly-focus);
   outline-offset: 2px;
 }
 
-.weekly-section {
-  padding: 28px 0;
+/* The current page in the header: white, on a red rule. */
+.weekly-page .site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
-.weekly-head {
+.weekly-page .site-nav-link.active {
+  box-shadow: inset 0 -3px 0 var(--weekly-focus);
+}
+
+/* 34px everywhere else; here the header controls meet the 44px touch target. */
+.weekly-page .site-header .theme-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+/* The page column. The same inset as .site-header, so the title, the text and the
+   footer all start under the brand. */
+.weekly-wrap {
+  width: 100%;
+  padding-inline: max(clamp(16px, 3vw, 40px), calc((100% - var(--max-width)) / 2));
+}
+
+/* --- Masthead --- */
+
+.weekly-masthead {
+  color: var(--masthead-ink);
+  background: var(--masthead-bg);
+}
+
+.weekly-masthead-inner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 24px;
-  margin-bottom: 20px;
+  flex-direction: column;
+  gap: 32px;
+  padding-top: 44px;
+  padding-bottom: 40px;
 }
 
-.weekly-dateline {
+.weekly-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.weekly-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.05;
+  font-size: clamp(56px, 8vw, 112px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
+  text-wrap: balance;
 }
 
 .weekly-meta {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.weekly-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 8px 0 24px;
-}
-
-/* The write-up is the page: it takes the full column in reading-size type. The
-   stories it was written from follow it as a compact index of headlines and links. */
-.weekly-edition {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(28px, 4vw, 44px);
-}
-
-.weekly-lede {
-  margin: 0 0 20px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 20px;
-  color: var(--ink);
-  font-size: clamp(1.3125rem, 2.3vw, 1.75rem);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
-}
-
-/* Two columns of text on a wide screen: the full width as one column would run to
-   150 characters a line at this size. */
-.weekly-paras {
-  columns: 2 26rem;
-  column-gap: clamp(28px, 4vw, 56px);
-}
-
-.weekly-para {
-  margin: 0 0 18px;
-  color: var(--ink-soft);
+  color: var(--masthead-muted);
   font-size: 1.125rem;
-  line-height: 1.65;
+  line-height: 1.45;
 }
 
-.weekly-disclosure {
-  margin: 20px 0 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.weekly-stories-head {
+.weekly-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  border-bottom: 2px solid var(--line-dark);
-  padding-bottom: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.weekly-stories-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.1;
+.weekly-tabs {
+  display: flex;
+  max-width: 100%;
+  border: 1px solid var(--weekly-control-line);
 }
 
-.weekly-story-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 clamp(20px, 2.5vw, 32px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.weekly-story {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 10px;
-  align-content: start;
-  border-bottom: 1px solid var(--line);
-  padding: 14px 0;
-}
-
-.weekly-story-rank {
-  color: var(--accent);
-  font-family: var(--font-display);
+.weekly-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 18px;
+  color: var(--masthead-ink);
+  background: transparent;
+  cursor: pointer;
   font-size: 1rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
+  white-space: nowrap;
 }
 
-.weekly-story-body {
+.weekly-tab:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.weekly-tab[aria-selected="true"] {
+  color: var(--masthead-bg);
+  background: var(--masthead-ink);
+}
+
+.weekly-tab-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Older week, the week itself, newer week: one bordered control. */
+.week-picker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--weekly-control-line);
+}
+
+.week-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  color: var(--masthead-ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.week-step:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.week-step:disabled {
+  color: var(--weekly-control-line);
+  cursor: default;
+}
+
+.week-select {
+  display: flex;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.weekly-story-title {
-  margin: 0 0 4px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+.week-select select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 8px;
+  color: var(--masthead-ink);
+  /* A colour, not transparent: the open list takes its background from here. */
+  background: var(--masthead-bg);
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.weekly-story-title a {
+.weekly-share-btn {
+  flex: none;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--weekly-control-line);
+  padding: 0;
+  color: var(--masthead-ink);
+}
+
+.weekly-share-btn:hover {
+  color: var(--masthead-ink);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* --- Coverage strip --- */
+
+.weekly-coverage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.weekly-coverage-caption {
+  margin: 0;
+  color: var(--masthead-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* The columns are set inline, one per story, in proportion to its site count. */
+.weekly-strip {
+  display: grid;
+  gap: 3px;
+}
+
+.weekly-strip-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: var(--masthead-muted);
   text-decoration: none;
 }
 
-.weekly-story-title a:hover {
-  text-decoration: underline;
+.weekly-strip-item--lead {
+  color: var(--masthead-ink);
 }
 
-.weekly-story-summary {
-  margin: 0 0 6px;
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
-.weekly-story-sources {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.6;
-}
-
-.weekly-story-sources a {
-  color: var(--ink-soft);
-  text-decoration: underline;
-}
-
-.weekly-story-sources a:hover {
-  color: var(--ink);
-}
-
-/* How widely the story was covered, in the Trending page's badge form. */
-.weekly-story-count {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 1px 5px;
-  color: var(--ink-soft);
-  background: var(--neutral-200);
-  font-size: 0.625rem;
+.weekly-strip-block {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 10px;
+  overflow: hidden;
+  color: #ffffff;
+  background: var(--weekly-block);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  vertical-align: 1px;
 }
 
-.weekly-story-read {
-  margin-right: 5px;
+.weekly-strip-item--lead .weekly-strip-block {
+  color: #1f2b3b;
+  background: #8fb3d9;
+}
+
+.weekly-strip-item:hover .weekly-strip-block {
+  filter: brightness(1.12);
+}
+
+/* One line each, so a name that does not fit can be told by its width. */
+.weekly-strip-label {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Hidden but still laid out: the page measures them to know when they fit again. */
+.weekly-strip--bare .weekly-strip-item {
+  gap: 0;
+}
+
+.weekly-strip--bare .weekly-strip-label {
+  height: 0;
+  visibility: hidden;
+}
+
+/* --- Content --- */
+
+.weekly-content {
+  padding-top: 48px;
+  padding-bottom: 16px;
+}
+
+.weekly-body,
+.weekly-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
 }
 
 /* A week is being fetched over the one on screen: it stays readable, dimmed. */
@@ -5702,54 +5746,401 @@ mark.search-hit {
   transition: opacity 160ms ease 120ms;
 }
 
-@media (max-width: 1040px) {
-  .weekly-story-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.weekly-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 
-@media (max-width: 640px) {
-  /* The picker takes the row and its select the slack, so the two arrows sit at
-     the screen's edges where a thumb finds them. */
+.weekly-lede {
+  max-width: 1000px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.weekly-graphics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.weekly-graphic {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.weekly-graphic:first-child {
+  flex: 1.75 1 420px;
+}
+
+.weekly-graphic-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 280px;
+  overflow: hidden;
+  background: var(--masthead-bg);
+}
+
+.weekly-graphic:first-child .weekly-graphic-tile {
+  background: var(--weekly-tile);
+}
+
+.weekly-graphic-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The plain tile: the story's name, large, when there is no picture to show. */
+.weekly-graphic-name {
+  display: -webkit-box;
+  margin: 24px;
+  overflow: hidden;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.weekly-graphic-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.weekly-graphic-rank,
+.weekly-source-rank {
+  color: var(--accent-dark);
+}
+
+.weekly-graphic:hover .weekly-graphic-caption {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* Summary on the left, the links to the originals on the right, about 1.7 to 1;
+   the list drops under the summary when the two no longer fit side by side. */
+.weekly-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 64px;
+}
+
+.weekly-read {
+  display: flex;
+  flex: 1.7 1 520px;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.weekly-para {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.weekly-para strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.weekly-para-end {
+  white-space: nowrap;
+}
+
+.weekly-ref {
+  display: inline-block;
+  min-width: 24px;
+  padding: 0 6px;
+  color: var(--weekly-jump-ink);
+  background: var(--weekly-jump-bg);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.weekly-ref:hover {
+  color: #ffffff;
+  background: #416180;
+}
+
+/* Where a jump lands. The header can sit over the top of the page, so the target
+   stops below it rather than under it. */
+.weekly-jump-target {
+  scroll-margin-top: calc(var(--header-height) + 24px);
+}
+
+.weekly-jump-target:target {
+  background: var(--weekly-jump-bg);
+}
+
+.weekly-disclosure {
+  margin: 0;
+  color: var(--weekly-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.weekly-sources {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.weekly-sources h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.weekly-source-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-source {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-top: 1px solid var(--weekly-rule);
+  padding: 16px 0 14px;
+}
+
+.weekly-source-rank {
+  flex: none;
+  width: 24px;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.weekly-source-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.weekly-source-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.weekly-source-title a {
+  text-decoration: none;
+}
+
+.weekly-source-title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.weekly-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 20px;
+}
+
+.weekly-source-count {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.weekly-source-links a {
+  padding: 4px 0;
+  color: var(--accent-dark);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.weekly-source-links a:hover {
+  color: var(--ink);
+}
+
+.weekly-previous {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 104px;
+  padding: 20px 36px;
+  color: var(--masthead-ink);
+  background: var(--masthead-bg);
+  text-decoration: none;
+}
+
+.weekly-previous svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.weekly-previous-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.weekly-previous-label {
+  color: var(--masthead-muted);
+  font-size: 1rem;
+}
+
+.weekly-previous-range {
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.weekly-previous:hover .weekly-previous-range {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.weekly-page .site-footer {
+  margin-top: 24px;
+  border-top-color: var(--weekly-rule);
+  color: var(--weekly-secondary);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 700px) {
+  .weekly-masthead-inner {
+    gap: 24px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  .weekly-title {
+    font-size: 58px;
+  }
+
+  .weekly-meta {
+    font-size: 1rem;
+  }
+
+  /* Each control takes the row, and its parts split it, so every target is a
+     thumb's width and the arrows sit at the screen's edges. */
+  .weekly-tabs,
   .weekly-actions {
     width: 100%;
   }
 
+  .weekly-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 10px;
+  }
+
   .week-picker {
     flex: 1 1 auto;
-    min-width: 0;
-    height: 40px;
   }
 
-  .week-step {
-    width: 44px;
+  .weekly-content {
+    padding-top: 32px;
   }
 
-  .week-select {
-    flex: 1 1 auto;
-    min-width: 0;
+  .weekly-body,
+  .weekly-panel {
+    gap: 32px;
   }
 
-  .week-select select {
-    width: 100%;
+  .weekly-lede {
+    font-size: 1.25rem;
+    line-height: 1.45;
   }
 
-  .weekly-actions .tldr-share-btn {
-    height: 40px;
+  /* One picture is enough on a phone: the second would push the summary a
+     screen further down. */
+  .weekly-graphic:nth-child(n + 2) {
+    display: none;
   }
 
-  .weekly-story-list {
-    grid-template-columns: minmax(0, 1fr);
+  .weekly-graphic-tile {
+    height: 200px;
+  }
+
+  .weekly-columns {
+    gap: 40px;
+  }
+
+  .weekly-read {
+    gap: 20px;
   }
 
   .weekly-para {
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
+  }
+
+  .weekly-sources h2 {
+    font-size: 1.875rem;
+  }
+
+  .weekly-source-links a {
+    padding: 12px 0;
+  }
+
+  .weekly-previous {
+    min-height: 88px;
+    padding: 20px;
+  }
+
+  .weekly-previous-range {
+    font-size: 1.75rem;
+  }
+
+  /* The header wraps to two rows here. */
+  .weekly-jump-target {
+    scroll-margin-top: 132px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .weekly-body[aria-busy="true"],
-  .week-step {
+  .weekly-body[aria-busy="true"] {
     transition: none;
   }
 }
