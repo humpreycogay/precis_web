@@ -13,9 +13,8 @@
 -- The definition must stay the same as the one in ../scraper/blogscraper/storage.py
 -- (SCHEMA), which creates the table on staging by itself.
 --
--- Nothing in the web app reads the table yet, so the read-only web role is deliberately
--- not granted SELECT here. A route that shows it needs its own grant, in the style of
--- grant-tag-topics.sql.
+-- The read-only web role is not granted SELECT here: /api/weekly's grant is its own file,
+-- grant-weekly-summaries.sql, to be run after this one.
 --
 -- Usage with psql and an owner/admin credential, on the hosted database:
 --   psql "$ADMIN_DATABASE_URL" -f sql/2026-12-13_weekly_summaries.sql

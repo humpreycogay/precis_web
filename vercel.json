@@ -60,7 +60,7 @@
       "dest": "/api/$1.js"
     },
     {
-      "src": "^/(tldr|trending|threats|privacy|terms)/?$",
+      "src": "^/(tldr|weekly|trending|threats|privacy|terms)/?$",
       "dest": "/$1/index.html"
     },
     {

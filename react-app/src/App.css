@@ -5431,3 +5431,334 @@ mark.search-hit {
     grid-template-columns: 26px minmax(0, 1fr) auto;
   }
 }
+
+/* --- Weekly page (pages/WeeklyPage.jsx) -------------------------------------
+   The week's write-up beside the stories it was written from. It borrows the TL;DR
+   page's masthead, tabs and control row and the home page's framed panel; only the
+   week picker, the reading column and the numbered story list are new. */
+
+/* Older week, the week itself, newer week: one bordered control, the same height
+   as the Share button beside it. */
+.week-picker {
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+}
+
+.week-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  border: none;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.week-step:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--control-bg-hover);
+}
+
+.week-step:disabled {
+  color: var(--neutral-400);
+  cursor: default;
+}
+
+.week-select {
+  position: relative;
+  display: inline-flex;
+  border-inline: 1px solid var(--line);
+}
+
+.week-select select {
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  padding: 0 30px 0 12px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+}
+
+.week-select select:hover {
+  background: var(--control-bg-hover);
+}
+
+/* The select's own arrow is removed above so the control matches the buttons
+   around it; this one is drawn in the text colour, which a background image
+   could not follow into the dark theme. */
+.week-select-caret {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%) rotate(90deg);
+}
+
+.week-step:focus-visible,
+.week-select select:focus-visible,
+.weekly-story a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.weekly-section {
+  padding: 28px 0;
+}
+
+.weekly-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-bottom: 20px;
+}
+
+.weekly-dateline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.weekly-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.weekly-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 8px 0 24px;
+}
+
+/* The write-up and its stories side by side: the reader can check a sentence
+   against the story it came from without scrolling away from it. */
+.weekly-edition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: start;
+}
+
+.weekly-edition--stories-only {
+  grid-template-columns: minmax(0, 76ch);
+}
+
+.weekly-label {
+  margin: 0 0 14px;
+  color: var(--accent);
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+
+.weekly-lede {
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+  color: var(--ink);
+  font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.weekly-para {
+  margin: 0 0 16px;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.weekly-disclosure {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.weekly-stories-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-bottom: 2px solid var(--line-dark);
+  padding-bottom: 10px;
+}
+
+.weekly-stories-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.weekly-stories-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.weekly-story-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-story {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+
+.weekly-story:last-child {
+  border-bottom: none;
+}
+
+.weekly-story-rank {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.weekly-story-body {
+  min-width: 0;
+}
+
+.weekly-story-title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.weekly-story-title a {
+  text-decoration: none;
+}
+
+.weekly-story-title a:hover {
+  text-decoration: underline;
+}
+
+.weekly-story-summary {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.weekly-story-sources {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.weekly-story-sources a {
+  color: var(--ink-soft);
+  text-decoration: underline;
+}
+
+.weekly-story-sources a:hover {
+  color: var(--ink);
+}
+
+/* How widely the story was covered, in the Trending page's badge form. */
+.weekly-story-count {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 1px 6px;
+  color: var(--ink-soft);
+  background: var(--neutral-200);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.weekly-story-read {
+  margin-right: 5px;
+}
+
+/* A week is being fetched over the one on screen: it stays readable, dimmed. */
+.weekly-body[aria-busy="true"] {
+  opacity: 0.55;
+  transition: opacity 160ms ease 120ms;
+}
+
+@media (max-width: 1040px) {
+  .weekly-edition {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  /* The picker takes the row and its select the slack, so the two arrows sit at
+     the screen's edges where a thumb finds them. */
+  .weekly-actions {
+    width: 100%;
+  }
+
+  .week-picker {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 40px;
+  }
+
+  .week-step {
+    width: 44px;
+  }
+
+  .week-select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .week-select select {
+    width: 100%;
+  }
+
+  .weekly-actions .tldr-share-btn {
+    height: 40px;
+  }
+
+  .weekly-story {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-body[aria-busy="true"],
+  .week-step {
+    transition: none;
+  }
+}

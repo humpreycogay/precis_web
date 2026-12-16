@@ -104,6 +104,18 @@ psql "$ADMIN_DATABASE_URL" -f sql/2026-09-19_article_exclusions.sql
 that step. The table is still created, and the next command then installs everything. Manage
 exclusion rules with `scraper/scripts/exclusions.py list | add | remove`.
 
+The `/weekly` page reads `public.weekly_summaries`, which the Admin desktop app writes. The
+table and the web role's read access are two files, run in this order:
+
+```bash
+psql "$ADMIN_DATABASE_URL" -f sql/2026-12-13_weekly_summaries.sql
+psql "$ADMIN_DATABASE_URL" -f sql/grant-weekly-summaries.sql
+```
+
+Without the grant `/api/weekly` answers 500 and the page shows its error state. A new week
+appears on the site once the cached response is refreshed (`npm run cache:refresh`, or the
+button on the Admin app's Weekly page).
+
 Build the Vercel `DATABASE_URL` or `POSTGRES_URL` from that `precis_web_readonly` role and password. Keep the local scraper on its separate write-capable `BLOGSCRAPER_DATABASE_URL` credential. The scraper/admin credential remains responsible for writing `articles`, reviewing held records, and rerunning failed extractions.
 
 Validate the read-only role before using it in production:

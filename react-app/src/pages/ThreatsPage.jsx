@@ -211,6 +211,7 @@ const ThreatsPage = () => {
         <nav className="site-nav" aria-label="Primary">
           <Link to="/" className="site-nav-link">Today</Link>
           <Link to="/tldr" className="site-nav-link">TL;DR</Link>
+          <Link to="/weekly" className="site-nav-link">Weekly</Link>
           <Link to="/trending" className="site-nav-link">Trending</Link>
           <span className="site-nav-link active" aria-current="page">Threats</span>
         </nav>

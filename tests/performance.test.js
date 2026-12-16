@@ -24,6 +24,7 @@ require.cache[dbPath] = {
 const { fetchArticles, sortArticlesNewestFirst } = require('../lib/articles');
 const { fetchTrending, selectMemberArticles } = require('../lib/trending');
 const { fetchTldr } = require('../lib/tldr');
+const { MAX_WEEKS, fetchWeekly } = require('../lib/weekly');
 
 function reset(handler) {
   calls.length = 0;
@@ -232,4 +233,57 @@ test('tldr reads every topic in one query and fills missing topics with null', a
   reset(() => ({ rows: [] }));
   assert.equal(await fetchTldr({ topic: 'Cyber Security' }), null);
   assert.deepEqual(calls[0].params, [['Cyber Security']]);
+});
+
+test('weekly lists the weeks, then reads the newest one for every topic', async () => {
+  const weeks = [
+    { week_start: '2026-12-07', topics: ['AI', 'Cyber Security'] },
+    { week_start: '2026-11-30', topics: ['AI'] },
+  ];
+  const ai = { topic: 'AI', week_start: '2026-12-07', stories: [] };
+  reset((text) => ({ rows: /GROUP BY week_start/.test(text) ? weeks : [ai] }));
+
+  assert.deepEqual(await fetchWeekly({}), {
+    weeks,
+    week_start: '2026-12-07',
+    summaries: { AI: ai, 'Cyber Security': null },
+  });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].params, [['AI', 'Cyber Security'], MAX_WEEKS]);
+  assert.deepEqual(calls[1].params, ['2026-12-07', ['AI', 'Cyber Security']]);
+  // A story's links are checked against the public view, never the articles table,
+  // and the date travels as text so no server timezone can move it.
+  assert.match(calls[1].text, /FROM public_articles p WHERE p\.url = src\.source->>'url'/);
+  assert.doesNotMatch(calls[1].text, /FROM\s+(?:public\.)?articles\b/i);
+  assert.match(calls[1].text, /to_char\(w\.week_start, 'YYYY-MM-DD'\)/);
+  assert.match(calls[1].text, /\$1::date/);
+});
+
+test('weekly reads the week it is asked for, and an empty table is not an error', async () => {
+  reset((text) => ({ rows: /GROUP BY week_start/.test(text) ? [{ week_start: '2026-12-07', topics: ['AI'] }] : [] }));
+
+  // A real date with no summary is an empty week, not a bad request.
+  assert.deepEqual((await fetchWeekly({ week: ' 2026-11-30 ' })).summaries, { AI: null, 'Cyber Security': null });
+  assert.deepEqual(calls[1].params, ['2026-11-30', ['AI', 'Cyber Security']]);
+
+  reset(() => ({ rows: [] }));
+  assert.deepEqual(await fetchWeekly(), {
+    weeks: [],
+    week_start: null,
+    summaries: { AI: null, 'Cyber Security': null },
+  });
+  assert.equal(calls.length, 1);
+});
+
+test('weekly rejects a week that is not one real date', async () => {
+  reset(() => ({ rows: [] }));
+
+  for (const week of ['last-week', '2026-13-01', '2026-02-31', '20261207', "2026-12-07'; DROP TABLE x", ['2026-12-07', '2026-11-30']]) {
+    await assert.rejects(
+      () => fetchWeekly({ week }),
+      (err) => err.statusCode === 400 && err.field === 'week',
+      String(week),
+    );
+  }
+  assert.equal(calls.length, 0);
 });

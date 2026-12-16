@@ -12,6 +12,7 @@ const { proxyImage } = require('./lib/imageProxy');
 const { fetchTrending } = require('./lib/trending');
 const { fetchTopicTrends } = require('./lib/topicTrends');
 const { fetchTldr } = require('./lib/tldr');
+const { fetchWeekly } = require('./lib/weekly');
 const { RATE_LIMITS, rateLimitMiddleware } = require('./lib/rateLimit');
 const { securityHeadersMiddleware } = require('./lib/securityHeaders');
 
@@ -137,6 +138,14 @@ app.get('/api/tldr', rateLimitMiddleware(RATE_LIMITS.articles), async (req, res)
     await sendTimedJson(res, () => fetchTldr({ topic: req.query.topic }));
   } catch (err) {
     sendError(res, 'Failed to fetch TLDR digest', err, req);
+  }
+});
+
+app.get('/api/weekly', rateLimitMiddleware(RATE_LIMITS.articles), async (req, res) => {
+  try {
+    await sendTimedJson(res, () => fetchWeekly({ week: req.query.week }));
+  } catch (err) {
+    sendError(res, 'Failed to fetch the weekly summary', err, req);
   }
 });
 

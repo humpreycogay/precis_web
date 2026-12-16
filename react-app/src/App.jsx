@@ -1894,6 +1894,7 @@ function App() {
         <nav className="site-nav" aria-label="Primary">
           <a href="#top" className="site-nav-link active">Today</a>
           <a href="/tldr" className="site-nav-link">TL;DR</a>
+          <a href="/weekly" className="site-nav-link">Weekly</a>
           <a href="/trending" className="site-nav-link">Trending</a>
           <a href="/threats" className="site-nav-link">Threats</a>
         </nav>

@@ -41,11 +41,11 @@ maintenance/         static page shipped when MAINTENANCE_MODE=1
 design_handoff_*/    design references, not shipped code
 ```
 
-Routes: `/` (App), `/trending`, `/tldr`, `/threats`, `/privacy`, `/terms`. Every route except `/`
+Routes: `/` (App), `/trending`, `/tldr`, `/weekly`, `/threats`, `/privacy`, `/terms`. Every route except `/`
 is lazy-loaded in `main.jsx`; keep new pages lazy.
 
 API: `/api/health`, `/api/articles`, `/api/articles/:site`, `/api/article-count`, `/api/search`,
-`/api/sites`, `/api/topics`, `/api/trending`, `/api/topic-trends`, `/api/tldr`, `/api/image-proxy`.
+`/api/sites`, `/api/topics`, `/api/trending`, `/api/topic-trends`, `/api/tldr`, `/api/weekly`, `/api/image-proxy`.
 All are `GET`.
 
 ## Before Making Changes
@@ -80,7 +80,7 @@ All are `GET`.
 - **Read-only, public relations only.** Article data comes through `public.public_articles`,
   never the `articles` table: the view withholds `body_text` (it returns an excerpt),
   `needs_review` rows, `hidden_sites` sources and `article_exclusions` matches. Other reads are
-  `tag_topics`, `tldr_digests`, `trend_leaderboard`, `entity_candidates*` and the
+  `tag_topics`, `tldr_digests`, `weekly_summaries`, `trend_leaderboard`, `entity_candidates*` and the
   `search_articles` function. The app connects with a read-only role; no endpoint writes.
 - **Validate input and parameterize SQL.** Never interpolate request values into SQL text. Invalid
   parameters throw an error with `statusCode = 400` and return `400`, they are not silently

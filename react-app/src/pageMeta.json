@@ -13,6 +13,11 @@
       "description": "A short digest of the day's AI and cybersecurity stories, grouped by theme, with links to every original source."
     },
     {
+      "path": "/weekly",
+      "title": "Weekly: the week in AI and cybersecurity | Precis",
+      "description": "The biggest AI and cybersecurity stories of each week in one short read, with links to every original source. Pick any past week."
+    },
+    {
       "path": "/trending",
       "title": "Trending in AI and security | Precis",
       "description": "The companies, products and vulnerabilities that the most independent sources are writing about right now."

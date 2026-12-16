@@ -22,7 +22,7 @@ const SHELL = `<html><head>\n${META_START}\n<title>old</title>\n${META_END}\n<sc
 
 test('every page has a title, description and an absolute route path', () => {
   const paths = PAGE_META.pages.map((page) => page.path);
-  assert.deepEqual(paths, ['/', '/tldr', '/trending', '/threats', '/privacy', '/terms']);
+  assert.deepEqual(paths, ['/', '/tldr', '/weekly', '/trending', '/threats', '/privacy', '/terms']);
   for (const page of PAGE_META.pages) {
     assert.ok(page.title.length > 0 && page.title.length <= 70, `${page.path} title length`);
     assert.ok(page.description.length > 0 && page.description.length <= 200, `${page.path} description length`);
