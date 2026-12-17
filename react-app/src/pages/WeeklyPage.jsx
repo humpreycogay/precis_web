@@ -476,6 +476,7 @@ const WeeklyPage = () => {
         <div className="weekly-masthead">
           <div className="weekly-wrap weekly-masthead-inner">
             <div className="weekly-heading">
+              <p className="masthead-kicker">Seven days in one read</p>
               <h1 className="weekly-title">The Week in Review</h1>
               {weekStart && (
                 <p className="weekly-meta">

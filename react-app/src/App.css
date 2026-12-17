@@ -5433,22 +5433,21 @@ mark.search-hit {
 }
 
 /* --- Weekly page (pages/WeeklyPage.jsx) -------------------------------------
-   The week told in one read: a navy masthead that carries the title, the controls
-   and a strip showing how widely each story was covered; then the intro, the
+   The week told in one read: a masthead that carries the title, the controls and
+   a strip showing how widely each story was covered; then the intro, the
    summary with one paragraph per story, and beside it the links to the originals.
-   Corners are square and nothing casts a shadow. Colours are the tokens above; the
-   few this page adds are the --weekly-* ones, each with a dark value. */
+   Corners are square and nothing casts a shadow. The masthead is in the colours of
+   the TL;DR, Trending and Threats mastheads (.trend-masthead, .segmented-tabs): page
+   background, ink type, accent for what is selected. Colours are the tokens above;
+   the few this page adds are the --weekly-* ones, each with a dark value. */
 
 .weekly-page {
   /* Text beside the main text. --muted is 3.8:1 on the page background, which is
      too faint for text this page asks people to read. */
   --weekly-secondary: #5a5f66;
   --weekly-rule: #c8cace;
-  --weekly-control-line: #6f8cab;
-  --weekly-block: #3a4f67;
   --weekly-jump-bg: #dbe6f1;
   --weekly-jump-ink: #2c4a66;
-  --weekly-focus: #ff6b6b;
   --weekly-tile: #416180;
   /* Height of the masthead's controls: compact beside a mouse, a full touch
      target on a phone (see the media query below). */
@@ -5458,8 +5457,6 @@ mark.search-hit {
 :root[data-theme="dark"] .weekly-page {
   --weekly-secondary: var(--muted);
   --weekly-rule: var(--neutral-250);
-  --weekly-control-line: #4f6276;
-  --weekly-block: #2a3a4c;
   --weekly-jump-bg: #24384c;
   --weekly-jump-ink: #dbe9f7;
   --weekly-tile: #2f4a63;
@@ -5468,19 +5465,15 @@ mark.search-hit {
 .weekly-page a:focus-visible,
 .weekly-page button:focus-visible,
 .weekly-page select:focus-visible {
-  outline: 3px solid var(--weekly-focus);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* The current page in the header: white, on a red rule. */
+/* The current page in the header is marked as on every other page: white text. */
 .weekly-page .site-nav-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-.weekly-page .site-nav-link.active {
-  box-shadow: inset 0 -3px 0 var(--weekly-focus);
 }
 
 /* 34px everywhere else; here the header controls meet the 44px touch target. */
@@ -5499,8 +5492,8 @@ mark.search-hit {
 /* --- Masthead --- */
 
 .weekly-masthead {
-  color: var(--masthead-ink);
-  background: var(--masthead-bg);
+  border-bottom: 2px solid var(--line-dark);
+  color: var(--ink);
 }
 
 .weekly-masthead-inner {
@@ -5517,6 +5510,12 @@ mark.search-hit {
   gap: 10px;
 }
 
+/* The kicker sits as close to the title as on the other pages (.trend-title's
+   4px top margin), not a full heading gap above it. */
+.weekly-heading .masthead-kicker {
+  margin-bottom: -6px;
+}
+
 /* The size, weight and face of .trend-title, the title of the TL;DR, Trending and
    Threats pages, so this page's name is no louder than theirs. */
 .weekly-title {
@@ -5530,7 +5529,7 @@ mark.search-hit {
 /* As .trend-standfirst. */
 .weekly-meta {
   margin: 0;
-  color: var(--masthead-muted);
+  color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.55;
 }
@@ -5543,10 +5542,14 @@ mark.search-hit {
   gap: 12px;
 }
 
+/* As .segmented-tabs: a tinted track, the current tab filled with the accent. */
 .weekly-tabs {
   display: flex;
+  gap: 2px;
   max-width: 100%;
-  border: 1px solid var(--weekly-control-line);
+  border: 1px solid var(--line);
+  padding: 2px;
+  background: var(--surface);
 }
 
 .weekly-tab {
@@ -5554,11 +5557,12 @@ mark.search-hit {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: var(--weekly-control);
+  /* Less the track's padding, so the tabs line up with the week picker. */
+  min-height: calc(var(--weekly-control) - 4px);
   border: 0;
   border-radius: 0;
   padding: 0 14px;
-  color: var(--masthead-ink);
+  color: var(--ink-soft);
   background: transparent;
   cursor: pointer;
   font-size: 0.9375rem;
@@ -5567,12 +5571,13 @@ mark.search-hit {
 }
 
 .weekly-tab:hover {
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  background: var(--control-bg);
 }
 
 .weekly-tab[aria-selected="true"] {
-  color: var(--masthead-bg);
-  background: var(--masthead-ink);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .weekly-tab-count {
@@ -5590,7 +5595,8 @@ mark.search-hit {
   display: flex;
   align-items: center;
   min-width: 0;
-  border: 1px solid var(--weekly-control-line);
+  border: 1px solid var(--line);
+  background: var(--control-bg);
 }
 
 .week-step {
@@ -5602,17 +5608,18 @@ mark.search-hit {
   height: var(--weekly-control);
   border: 0;
   padding: 0;
-  color: var(--masthead-ink);
+  color: var(--ink-soft);
   background: transparent;
   cursor: pointer;
 }
 
 .week-step:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  background: var(--control-bg-hover);
 }
 
 .week-step:disabled {
-  color: var(--weekly-control-line);
+  color: var(--subtle);
   cursor: default;
 }
 
@@ -5629,9 +5636,9 @@ mark.search-hit {
   border: 0;
   border-radius: 0;
   padding: 0 8px;
-  color: var(--masthead-ink);
+  color: var(--ink);
   /* A colour, not transparent: the open list takes its background from here. */
-  background: var(--masthead-bg);
+  background: var(--control-bg);
   cursor: pointer;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -5645,14 +5652,15 @@ mark.search-hit {
   /* The picker's height: its controls plus its border. */
   width: calc(var(--weekly-control) + 2px);
   height: calc(var(--weekly-control) + 2px);
-  border: 1px solid var(--weekly-control-line);
+  border: 1px solid var(--line);
   padding: 0;
-  color: var(--masthead-ink);
+  color: var(--ink-soft);
+  background: var(--control-bg);
 }
 
 .weekly-share-btn:hover {
-  color: var(--masthead-ink);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  background: var(--control-bg-hover);
 }
 
 /* --- Coverage strip --- */
@@ -5665,7 +5673,7 @@ mark.search-hit {
 
 .weekly-coverage-caption {
   margin: 0;
-  color: var(--masthead-muted);
+  color: var(--weekly-secondary);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
@@ -5681,41 +5689,41 @@ mark.search-hit {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  color: var(--masthead-muted);
+  color: var(--weekly-secondary);
   text-decoration: none;
 }
 
 .weekly-strip-item--lead {
-  color: var(--masthead-ink);
+  color: var(--ink);
 }
 
 .weekly-strip-block {
   display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 8px;
   overflow: hidden;
-  color: #ffffff;
-  background: var(--weekly-block);
+  color: var(--accent-800);
+  background: var(--accent-200);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
 
 .weekly-strip-item--lead .weekly-strip-block {
-  color: #1f2b3b;
-  background: #8fb3d9;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .weekly-strip-item:hover .weekly-strip-block {
-  filter: brightness(1.12);
+  filter: brightness(0.94);
 }
 
 /* One line each, so a name that does not fit can be told by its width. */
 .weekly-strip-label {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
@@ -5762,9 +5770,9 @@ mark.search-hit {
   max-width: 1000px;
   margin: 0;
   color: var(--ink);
-  font-size: 1.625rem;
+  font-size: 1.25rem;
   font-weight: 500;
-  line-height: 1.42;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -6090,8 +6098,8 @@ mark.search-hit {
   }
 
   .weekly-lede {
-    font-size: 1.25rem;
-    line-height: 1.45;
+    font-size: 1.0625rem;
+    line-height: 1.5;
   }
 
   /* One picture is enough on a phone: the second would push the summary a
