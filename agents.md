@@ -44,7 +44,7 @@ design_handoff_*/    design references, not shipped code
 Routes: `/` (App), `/trending`, `/tldr`, `/weekly`, `/threats`, `/privacy`, `/terms`. Every route except `/`
 is lazy-loaded in `main.jsx`; keep new pages lazy.
 
-API: `/api/health`, `/api/articles`, `/api/articles/:site`, `/api/article-count`, `/api/search`,
+API: `/api/health`, `/api/status`, `/api/articles`, `/api/articles/:site`, `/api/article-count`, `/api/search`,
 `/api/sites`, `/api/topics`, `/api/trending`, `/api/topic-trends`, `/api/tldr`, `/api/weekly`, `/api/image-proxy`.
 All are `GET`.
 

@@ -13,6 +13,7 @@ const { fetchTrending } = require('./lib/trending');
 const { fetchTopicTrends } = require('./lib/topicTrends');
 const { fetchTldr } = require('./lib/tldr');
 const { fetchWeekly } = require('./lib/weekly');
+const { fetchStatus } = require('./lib/status');
 const { RATE_LIMITS, rateLimitMiddleware } = require('./lib/rateLimit');
 const { securityHeadersMiddleware } = require('./lib/securityHeaders');
 
@@ -29,6 +30,15 @@ app.use(express.json());
 app.get('/api/health', rateLimitMiddleware(RATE_LIMITS.health), (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({ ok: true });
+});
+
+app.get('/api/status', rateLimitMiddleware(RATE_LIMITS.articles), async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    await sendTimedJson(res, () => fetchStatus(req.query));
+  } catch (err) {
+    sendError(res, 'Failed to fetch site status', err, req);
+  }
 });
 
 app.get('/api/articles', rateLimitMiddleware(RATE_LIMITS.articles), async (req, res) => {

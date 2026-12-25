@@ -36,6 +36,8 @@ This is a React web application that displays news blog items from the Precis Sc
 ## API Endpoints
 
 - `GET /api/health` - Public liveness check returning only `{ "ok": true }`
+- `GET /api/status` - Uncached newest public article fetch timestamp (`newest_fetched_at`,
+  ISO timestamp or `null` for an empty view). No parameters; not a pipeline success signal.
 - `GET /api/articles` - Get articles as `{ items, facets }`, optionally filtered/paginated with
   `?topic=...&source=...&tags=...&not_tags=...&limit=50&offset=0`
 - `GET /api/articles/:site` - Get articles from specific site, with the same `topic`, `tags`,
