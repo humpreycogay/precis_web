@@ -497,7 +497,13 @@ test('the working set cap is the same number in all three places that enforce it
     `the SQL clamp (${clamp}) must equal MAX_LIMIT (${MAX_LIMIT}) or it truncates silently`);
 });
 
-test('the indexed expression matches the one the search function filters on', () => {
+// The scraper lives in the parent workspace, not in this repository; CI checks out this
+// repository alone. Cross-check against it where it is present, skip where it is not.
+const SCRAPER_DIR = path.join(__dirname, '..', '..', 'scraper');
+
+test('the indexed expression matches the one the search function filters on', {
+  skip: !fs.existsSync(SCRAPER_DIR) && 'scraper workspace not checked out',
+}, () => {
   // If these drift the planner silently stops using idx_articles_search and every
   // search becomes a sequential scan, with no visible failure to catch it.
   const vector = /to_tsvector\('english', coalesce\((?:a\.)?title, ''\) \|\| ' ' \|\| coalesce\((?:a\.)?summary, ''\)\)/;
@@ -506,10 +512,10 @@ test('the indexed expression matches the one the search function filters on', ()
     path.join(__dirname, '..', 'sql', 'create-search-articles-function.sql'), 'utf8',
   );
   const migrationSql = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'scraper', 'migrations', '2026-09-06_articles_search_index.sql'), 'utf8',
+    path.join(SCRAPER_DIR, 'migrations', '2026-09-06_articles_search_index.sql'), 'utf8',
   );
   const schemaPy = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'scraper', 'blogscraper', 'storage.py'), 'utf8',
+    path.join(SCRAPER_DIR, 'blogscraper', 'storage.py'), 'utf8',
   );
 
   assert.match(functionSql, vector);

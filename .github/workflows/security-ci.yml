@@ -54,7 +54,8 @@ jobs:
         run: npm ci
 
       - name: Run frontend security tests
-        run: npm test -- --run
+        # `npm test` already passes --run; Vitest 5 rejects the flag given twice.
+        run: npm test
 
       - name: Audit frontend production dependencies
         working-directory: react-app
