@@ -22,7 +22,7 @@
 -- and its articles come back on the next request.
 --
 -- Usage with psql and an owner/admin credential:
---   psql "$ADMIN_DATABASE_URL" -f sql/2026-09-19_article_exclusions.sql
+--   psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-19_article_exclusions.sql
 --
 -- Manage rules afterwards with scraper/scripts/exclusions.py, or by hand:
 --   INSERT INTO public.article_exclusions(site, title_pattern, reason)
@@ -66,7 +66,7 @@ COMMIT;
 
 -- Re-apply the two public read paths with the exclusion. Both files are
 -- idempotent (CREATE OR REPLACE) and keep their existing grants.
-\ir create-public-articles-view.sql
-\ir create-search-articles-function.sql
+\ir ../create-public-articles-view.sql
+\ir ../create-search-articles-function.sql
 
 \echo 'article_exclusions installed; public read paths now honour it.'

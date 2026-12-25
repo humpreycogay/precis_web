@@ -28,7 +28,7 @@
 -- WHY IT IS SHAPED IN TWO STAGES
 --
 -- `matched` sorts and pages a deliberately narrow tuple (site, url, rank,
--- fetched_at), then the outer query joins back on the (site, url) primary key for
+-- fetched_at), then the outer query joins back on url, the primary key, for
 -- the display columns. That is what keeps the excerpt's regexp_replace off every
 -- matching row and on only the page being returned -- a broad query like "ai"
 -- matches thousands of rows but still only builds the excerpt for match_limit of

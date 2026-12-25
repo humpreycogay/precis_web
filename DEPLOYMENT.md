@@ -67,8 +67,8 @@ the `precis_admin` editorial login.
 **Existing deployments must run the topic-lead migration before re-running the view script.** The migrations create the independent AI and Cyber Security lead lists (each topic can hold several leads, which the front page rotates through); the view exposes them as `lead_topics`. `CREATE OR REPLACE VIEW` appends the column in place and keeps the existing grants, so no role changes are needed:
 
 ```bash
-psql "$ADMIN_DATABASE_URL" -f sql/2026-09-19_topic_article_leads.sql
-psql "$ADMIN_DATABASE_URL" -f sql/2026-09-22_multiple_topic_leads.sql
+psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-19_topic_article_leads.sql
+psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-22_multiple_topic_leads.sql
 psql "$ADMIN_DATABASE_URL" -f sql/create-public-articles-view.sql
 ```
 
@@ -77,7 +77,7 @@ to hosted databases as well. The application rejects over-limit article requests
 itself, but `public.search_public_articles` also has a defensive SQL-side clamp:
 
 ```bash
-psql "$ADMIN_DATABASE_URL" -f sql/2026-09-09_search_articles_limit_5000.sql
+psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-09_search_articles_limit_5000.sql
 ```
 
 Both public read paths also honour two hide lists, `public.hidden_sites` (whole sources) and
@@ -86,8 +86,8 @@ Blogging"). The view and search scripts reference both tables, so on a fresh dat
 them first, in this order, before re-running either script on its own:
 
 ```bash
-psql "$ADMIN_DATABASE_URL" -f sql/2026-09-16_hidden_sites.sql
-psql "$ADMIN_DATABASE_URL" -f sql/2026-09-19_article_exclusions.sql
+psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-16_hidden_sites.sql
+psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-19_article_exclusions.sql
 ```
 
 `2026-09-16_hidden_sites.sql` re-applies the current view, so on a fresh database it fails at

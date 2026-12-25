@@ -16,7 +16,7 @@
 -- Install the complete web ACL after the read models: sql/install-web-role.sql.
 --
 -- Usage with psql and an owner/admin credential, on the hosted database:
---   psql "$ADMIN_DATABASE_URL" -f sql/2026-12-13_weekly_summaries.sql
+--   psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-12-13_weekly_summaries.sql
 
 BEGIN;
 

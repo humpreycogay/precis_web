@@ -135,7 +135,7 @@ WHERE COALESCE(a.needs_review, FALSE) = FALSE
   AND NOT EXISTS (
     SELECT 1 FROM public.hidden_sites h WHERE h.site = a.site
   )
-  -- Per-article exclusion list (sql/2026-09-19_article_exclusions.sql). Each row is
+  -- Per-article exclusion list (sql/migrations/2026-09-19_article_exclusions.sql). Each row is
   -- a rule, not a one-off flag, so it also catches future articles that match --
   -- e.g. every "Friday Squid Blogging" post from schneier. A NULL column is no
   -- constraint; the non-NULL ones must all match. Deleting the rule brings its

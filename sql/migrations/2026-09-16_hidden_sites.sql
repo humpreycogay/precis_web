@@ -15,7 +15,7 @@
 -- Turn a source off completely = do both. Reverse either independently.
 --
 -- Usage with psql and an owner/admin credential:
---   psql "$ADMIN_DATABASE_URL" -f sql/2026-09-16_hidden_sites.sql
+--   psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-16_hidden_sites.sql
 --
 -- Hide a source:
 --   INSERT INTO public.hidden_sites(site, reason) VALUES ('oss_security', 'CVE list noise')
@@ -43,7 +43,7 @@ COMMIT;
 
 -- Re-apply the two public read paths with the hidden_sites exclusion. Both files
 -- are idempotent (CREATE OR REPLACE) and keep their existing grants.
-\ir create-public-articles-view.sql
-\ir create-search-articles-function.sql
+\ir ../create-public-articles-view.sql
+\ir ../create-search-articles-function.sql
 
 \echo 'hidden_sites installed; public read paths now honour it.'

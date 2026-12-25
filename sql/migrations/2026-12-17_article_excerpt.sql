@@ -17,7 +17,7 @@
 -- publish refuses a remote without it (exit 5). Idempotent.
 --
 -- Usage with psql and an owner/admin credential:
---   psql "$ADMIN_DATABASE_URL" -f sql/2026-12-17_article_excerpt.sql
+--   psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-12-17_article_excerpt.sql
 
 BEGIN;
 
@@ -36,7 +36,7 @@ UPDATE public.articles
 
 COMMIT;
 
-\ir create-public-articles-view.sql
-\ir create-search-articles-function.sql
+\ir ../create-public-articles-view.sql
+\ir ../create-search-articles-function.sql
 
 \echo 'articles.excerpt installed and filled; the view and the search function read it.'

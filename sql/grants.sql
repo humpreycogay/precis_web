@@ -17,6 +17,12 @@ GRANT SELECT ON public.public_articles, public.tag_topics, public.tldr_digests,
   public.entity_candidate_articles TO :"web_role";
 -- The trigger is not a callable web API. Its existing trigger still fires.
 REVOKE EXECUTE ON FUNCTION public.validate_article_tags() FROM PUBLIC;
+-- Only where the content schema was applied from scraper/blogscraper/storage.py since 2026-12-26.
+DO $$ BEGIN
+  IF to_regprocedure('public.touch_article_updated_at()') IS NOT NULL THEN
+    REVOKE EXECUTE ON FUNCTION public.touch_article_updated_at() FROM PUBLIC;
+  END IF;
+END $$;
 REVOKE EXECUTE ON FUNCTION public.search_public_articles(text,text[],text[],text[],text[],integer,integer)
   FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.search_public_articles(text,text[],text[],text[],text[],integer,integer)

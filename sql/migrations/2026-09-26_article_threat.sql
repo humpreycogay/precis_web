@@ -8,7 +8,7 @@
 -- The web app draws each item's cover from it instead of the source logo.
 --
 -- Usage with psql and an owner/admin credential, on the hosted database and on staging:
---   psql "$ADMIN_DATABASE_URL" -f sql/2026-09-26_article_threat.sql
+--   psql "$ADMIN_DATABASE_URL" -f sql/migrations/2026-09-26_article_threat.sql
 
 BEGIN;
 
@@ -18,6 +18,6 @@ COMMIT;
 
 -- Re-apply the public view so it exposes the column. Idempotent (CREATE OR REPLACE)
 -- and keeps its existing grants.
-\ir create-public-articles-view.sql
+\ir ../create-public-articles-view.sql
 
 \echo 'articles.threat installed; public_articles now exposes it.'

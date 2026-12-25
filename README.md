@@ -61,7 +61,7 @@ This is a React web application that displays news blog items from the Precis Sc
 - `GET /api/weekly?week=YYYY-MM-DD` - The weekly summary, as `{ weeks, week_start, summaries }`:
   the weeks that have one (newest first, with their topics), and that week's summary per topic
   (intro, write-up, and the stories with links to their sources). `week` is the week's Monday;
-  without it the newest week is returned. Needs `sql/2026-12-13_weekly_summaries.sql` and
+  without it the newest week is returned. Needs `sql/migrations/2026-12-13_weekly_summaries.sql` and
   `sql/grants.sql` applied to the hosted database.
 - `GET /api/image-proxy?url=...` - Proxy remote article images for browser display
 

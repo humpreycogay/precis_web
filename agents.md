@@ -32,7 +32,7 @@ lib/                 articles, trending, topicTrends, tldr, imageProxy, db, http
                      rateLimit, securityHeaders, svgRaster
 react-app/src/       main.jsx (router), App.jsx (home), pages/, components/, filters.js,
                      trendFilters.js, analytics.js, *.test.jsx beside the code
-sql/                 hosted-database SQL, applied by hand
+sql/                 hosted-database SQL: re-runnable files here, one-time files in sql/migrations/
 tests/               backend tests (node --test)
 docs/                moderation, auth readiness, monitoring, image proxy allowlist
 SECURITY_AUDIT_PLAN.md  git-ignored, local only. Audit findings and checklist; the open items
@@ -98,7 +98,9 @@ All are `GET`.
 - **Database connection.** `lib/db.js` verifies TLS and fails closed in production when no
   database variable is set; do not add a production fallback. On Vercel the pool is one
   connection, so do not rely on running queries in parallel.
-- **Schema changes** go in `sql/` as a dated file, and the view/function definitions
+- **Schema changes** go in `sql/migrations/` as a dated file, applied once by the owner through
+  `python -m blogscraper migrate --hosted` (in `../scraper`) and never edited after that. The files
+  directly in `sql/` are re-runnable. The view/function definitions
   (`create-public-articles-view.sql`, `create-search-articles-function.sql`) are updated to match.
   A new column must also exist in the pipeline's schema and publish step, so it usually needs a
   matching change in `../scraper`. `sql/create-readonly-web-role.sql` is git-ignored on purpose.

@@ -8,4 +8,4 @@
 -- the old ceiling. This includes the canonical, idempotent function definition
 -- so grants and SECURITY DEFINER settings stay in one source of truth.
 
-\ir create-search-articles-function.sql
+\ir ../create-search-articles-function.sql
