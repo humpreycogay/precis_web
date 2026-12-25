@@ -44,11 +44,25 @@ test('a published date after the fetch is clamped to the fetch', () => {
   assert.equal(parsePublishedAt('2027-01-01T00:00:00Z', FETCHED), Date.parse(FETCHED));
 });
 
+test('the normalized publication timestamp takes precedence over reparsing display text', () => {
+  const instant = '2026-09-14T23:00:00Z';
+  assert.equal(parsePublishedAt('Sep 11, 2026 11:00 PM', FETCHED, instant), Date.parse(instant));
+});
+
 test('undated articles are left out of the windows rather than counted at fetch time', () => {
-  const rows = [{ tags: ['Agentic AI'], published_at: 'not a date', fetched_at: FETCHED }];
+  const rows = [{ tags: ['Agentic AI'], published_at: 'not a date', published_ts: FETCHED, fetched_at: FETCHED }];
   const result = aggregateTopicTrends(rows, TAG_TOPICS, { now: NOW });
   assert.deepEqual(result.totals['7d'], { now: 0, prev: 0 });
   assert.deepEqual(result.windows['7d'].AI, []);
+});
+
+test('yesterday without a clock straddles 24h at UTC noon; explicit midnight does not', () => {
+  const midnight = '2026-09-14T00:00:00Z';
+  const rows = ['2026-09-14', midnight].map((published_at) => ({
+    tags: ['Agentic AI'], published_at, published_ts: midnight, fetched_at: FETCHED,
+  }));
+  assert.deepEqual(aggregateTopicTrends(rows, TAG_TOPICS, { now: NOW - 1 }).totals['24h'], { now: 1, prev: 1 });
+  assert.deepEqual(aggregateTopicTrends(rows, TAG_TOPICS, { now: NOW }).totals['24h'], { now: 0, prev: 2 });
 });
 
 test('windows are half-open: exactly one window old belongs to the previous window', () => {
@@ -90,6 +104,34 @@ test('a flat tag reads 0% even when both windows are tiny, instead of every row 
 
   assert.equal(find(AI, 'Agentic AI').growth_pct, 0);
   assert.equal(find(AI, 'LLM Release').growth_pct, 0);
+});
+
+test('two new mentions cannot outrank a rise from ten to thirteen in 24h', () => {
+  const rows = [
+    ...repeat(2, () => article(['LLM Release'], DAY / 2)),
+    ...repeat(13, () => article(['Agentic AI'], DAY / 2)),
+    ...repeat(10, () => article(['Agentic AI'], DAY * 1.5)),
+    ...repeat(5, () => article(['AI Security'], DAY * 1.5)),
+    ...repeat(600, () => article(['AI Security'], DAY * 20)),
+  ];
+  const { AI } = aggregateTopicTrends(rows, TAG_TOPICS, { now: NOW }).windows['24h'];
+  assert.deepEqual(AI.map(({ tag }) => tag), ['Agentic AI', 'LLM Release']);
+});
+
+test('topic shares count a mixed article once in each relevant topic; totals stay global', () => {
+  const mixed = ['AI Security', 'Agentic AI', 'AI Security'];
+  const rows = [
+    article(mixed, DAY / 2), article(['LLM Release'], DAY / 2),
+    article(['AI Security'], DAY * 1.5), article(['Agentic AI'], DAY * 1.5),
+    ...repeat(40, () => article(['Ransomware'], DAY / 2)),
+  ];
+  const result = aggregateTopicTrends(rows, TAG_TOPICS, { now: NOW });
+  assert.deepEqual(result.totals['24h'], { now: 42, prev: 2 });
+  const ai = find(result.windows['24h'].AI, 'AI Security');
+  assert.deepEqual([ai.now_n, ai.prev_n, ai.growth_pct], [1, 1, 0]);
+  const cyber = find(result.windows['24h']['Cyber Security'], 'AI Security');
+  assert.equal(cyber.now_n, 1);
+  assert.ok(cyber.growth_pct < 0);
 });
 
 test('a thin window is pulled toward the baseline, so tiny counts cannot post huge rises', () => {

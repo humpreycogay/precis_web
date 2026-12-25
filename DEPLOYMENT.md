@@ -8,7 +8,7 @@ This plan deploys only the public Precis web UI and read-only API to Vercel. The
 
 ```text
 Local machine
-  blogscraper CLI ── BLOGSCRAPER_DATABASE_URL / write-capable role ──► Hosted PostgreSQL
+  local staging ── publisher / PUBLISHER_DATABASE_URL ──► Hosted PostgreSQL
 
 Vercel
   Vite React static site ── /api/* ──► Vercel Serverless Functions ── DATABASE_URL/POSTGRES_URL / read-only role ──► Hosted PostgreSQL
@@ -42,37 +42,27 @@ Production uses Supabase. Prefer the provider's pooled connection string for Ver
 
 ### 2. Initialize the database schema
 
-From your local repo, point the scraper at the hosted DB. `Storage` creates the schema automatically on first connection.
-
-```bash
-export BLOGSCRAPER_DATABASE_URL='postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require'
-python - <<'PY'
-from blogscraper.storage import Storage
-storage = Storage()
-storage.close()
-print('Schema initialized')
-PY
-```
-
-Then run at least one scraper config to seed data:
-
-```bash
-python -m blogscraper run -c configs/nvidia.json
-```
+Keep staging and ops local. On an existing deployment apply the reviewed schema
+migrations as the hosted **owner**. On a fresh database only, an operator can use
+`publish --init-remote --remote-dsn 'service=precis_owner'` from the scraper CLI
+with local staging and ops configured. This initializes **and publishes**; it is
+not a dry run. On an empty database initialize the content schema as owner and
+install the web objects before attempting a publish that requires them. Use a
+private libpq service/password file; never put owner credentials in compose.
 
 ### 3. Create the public read model and dedicated read-only web database role
 
-Create a separate role for Vercel before deploying publicly. Run this with an owner/admin database credential, not the web credential:
+Before deploying a reader that orders by `trend_leaderboard.board_rank`, install
+`public_articles` (including its visibility rules), then run
+`psql "$ADMIN_DATABASE_URL" -f sql/create-public-trending-view.sql` as the owner.
+Keep `sql/trend-leaderboard.sql` beside the installer. The QA board on staging
+uses the same definition. Only positive latest scores participate in either rank;
+`/api/trending` uses the shared order, with no response-shape change.
 
-```bash
-cd precis_web
-psql "$ADMIN_DATABASE_URL" \
-  -v web_role=precis_web_readonly \
-  -v web_password="$(openssl rand -base64 32)" \
-  -f sql/create-readonly-web-role.sql
-```
-
-The role script includes the topic-lead migration and `sql/create-public-articles-view.sql`, which creates or replaces `public.public_articles`. That view is the only relation the public web role should be able to read. It exposes public fields, derives a 360-character excerpt from `body_text`, and excludes records where `needs_review` is true.
+Install the current content schema (including `published_ts`, `tag_topics.position`
+and `weekly_summaries`) and read models before the roles. `ADMIN_DATABASE_URL`
+in older migration examples means a manually supplied **owner** connection, not
+the `precis_admin` editorial login.
 
 **Existing deployments must run the topic-lead migration before re-running the view script.** The migrations create the independent AI and Cyber Security lead lists (each topic can hold several leads, which the front page rotates through); the view exposes them as `lead_topics`. `CREATE OR REPLACE VIEW` appends the column in place and keeps the existing grants, so no role changes are needed:
 
@@ -104,27 +94,53 @@ psql "$ADMIN_DATABASE_URL" -f sql/2026-09-19_article_exclusions.sql
 that step. The table is still created, and the next command then installs everything. Manage
 exclusion rules with `scraper/scripts/exclusions.py list | add | remove`.
 
-The `/weekly` page reads `public.weekly_summaries`, which the Admin desktop app writes. The
-table and the web role's read access are two files, run in this order:
+**Role cutover (owner only; no live action is automated).** Pause publishes and
+editorial changes during cutover. From the web repo, using private libpq service
+aliases on the owner's machine (substitute your own):
 
 ```bash
-psql "$ADMIN_DATABASE_URL" -f sql/2026-12-13_weekly_summaries.sql
-psql "$ADMIN_DATABASE_URL" -f sql/grant-weekly-summaries.sql
+psql -X 'service=precis_owner' -f sql/install-web-role.sql
+psql -X 'service=precis_owner' -f sql/install-hosted-writers.sql
 ```
 
-Without the grant `/api/weekly` answers 500 and the page shows its error state. A new week
-appears on the site once the cached response is refreshed (`npm run cache:refresh`, or the
-button on the Admin app's Weekly page).
-
-Build the Vercel `DATABASE_URL` or `POSTGRES_URL` from that `precis_web_readonly` role and password. Keep the local scraper on its separate write-capable `BLOGSCRAPER_DATABASE_URL` credential. The scraper/admin credential remains responsible for writing `articles`, reviewing held records, and rerunning failed extractions.
-
-Validate the read-only role before using it in production:
+The tracked installers take **no passwords** and may be rerun. On first setup use
+interactive psql `\password precis_web_readonly`, `\password precis_publisher` and
+`\password precis_admin` as owner; existing passwords are preserved. Retire old
+ignored `create-readonly-web-role.sql` copies: use `install-web-role.sql` instead
+(or replace the private script locally with `\ir install-web-role.sql`). Reapply the
+installer after recreating the search function or views. `grants.sql` is the one
+web allowlist; the installer verifies it in the same transaction. If an inherited
+or PUBLIC grant, unexpected public-schema function or role membership fails the
+check, inspect it as owner; don't grant broad access just to pass. Check that
+these logins own no objects and have no rights in other application schemas.
 
 ```bash
-psql "$WEB_READONLY_DATABASE_URL" -f sql/verify-readonly-web-role.sql
+psql -X 'service=precis_web_readonly' -f sql/verify-readonly-web-role.sql
 ```
 
-The verification script confirms reads used by `/api/articles`, `/api/sites`, and `/api/topics` through `public.public_articles`, then verifies the role cannot directly `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, or `DROP` internal tables.
+1. Set Vercel's server-only `DATABASE_URL` to the read-only login. Put **only**
+   `PUBLISHER_DATABASE_URL` (publisher) and `ADMIN_REMOTE_DATABASE_URL` (editor)
+   in the private `infra/.env`; remove legacy owner/Neon settings. Recreate only
+   `scraper-scheduler` and `admin`; restart desktop Admin. No worker gets a hosted
+   DSN. Use session/direct connections for writers (the exclusion sync needs a
+   transaction-local temp table). `--init-remote` requires explicit `--remote-dsn`.
+2. Confirm Vercel articles, search, trending, topic trends, TLDR and weekly reads.
+   With owner approval run a scheduler publish `--dry-run`, then an incremental
+   publish; the dry run alone does not exercise hosted grants. Check Admin lead,
+   exclusion, hidden-site and weekly operations. Publish missing stories before
+   reordering leads. No role needs TRUNCATE; hosted TLDR runs don't use the staging
+   draft/cache tables. The exclusions identity needs no direct sequence grant.
+3. If validation fails, pause writers, restore the last known-good **scoped**
+   settings and rerun the installers/verification after fixing schema drift.
+   Don't restore owner DSNs to application services. Remove or rotate retired
+   shared credentials after checking all consumers. Never dump the environment.
+
+**Supabase Data API — owner action only:** In the correct hosted project open
+[Data API settings](https://supabase.com/dashboard/project/_/integrations/data_api/settings),
+switch **Enable Data API** off and save. Confirm
+the setting remains off and the site's direct PostgreSQL reads still work.
+PrecisNews doesn't use PostgREST. No RLS, `anon`/`authenticated` ACL or other
+dashboard change is part of this rollout.
 
 ### 4. Configure Vercel project
 
@@ -145,6 +161,7 @@ In Vercel:
 | `PG_SSL_CA` or `POSTGRES_CA_CERT` | Vercel Production/Preview, provider-dependent | Optional PEM CA bundle when your DB provider requires a custom CA for certificate verification |
 | `PG_SSL_ALLOW_UNAUTHORIZED=false` | Avoid in production | Explicit insecure opt-in only for exceptional provider compatibility; default production behavior verifies DB certificates |
 | `PG_POOL_MAX=1` | Vercel Production/Preview | Keeps serverless Postgres connection usage low unless you use a pooled DB URL |
+| `PG_QUERY_TIMEOUT_MS=15000` | Optional | Client-side query deadline in milliseconds. Does not set a server startup parameter on the transaction pooler. |
 | `VITE_API_BASE_URL` | Usually unset on Vercel | Leave blank so the browser calls same-origin `/api/*` |
 | `VITE_GA_MEASUREMENT_ID` | Vercel Production, optional | GA4 measurement ID; unset falls back to the default in `react-app/src/analytics.js`. Set it to an empty string on Preview so preview builds stay out of the analytics property |
 | `SITE_URL` | Build, optional | Origin written into canonical links, Open Graph tags and `sitemap.xml` by `scripts/render-pages.js`. Defaults to `https://precisnews.vercel.app`; must be a bare `https://host` with no path. `react-app/public/robots.txt` names the sitemap URL separately, so change both if the domain moves |

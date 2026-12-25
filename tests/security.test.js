@@ -9,7 +9,7 @@ const {
   buildFacets,
   buildFetchArticlesQuery,
   slugifyTag,
-  WORKING_SET_LIMIT,
+  DEFAULT_LIMIT,
   MAX_LIMIT,
   MAX_MULTI_VALUES,
   MAX_OFFSET,
@@ -212,6 +212,15 @@ test('multi-value filters split, trim, and dedupe a comma-separated value', () =
   assert.equal(MAX_MULTI_VALUES > 0, true);
 });
 
+test('trending gates representatives before ranking and uses the shared rank for its limit', () => {
+  const { LEADERBOARD_SQL, MEMBER_ARTICLES_SQL } = require('../lib/trending');
+  const view = fs.readFileSync(path.join(__dirname, '../sql/trend-leaderboard.sql'), 'utf8');
+  assert.match(view, /FROM public\.public_articles a WHERE a\.url = c\.representative_url/);
+  assert.match(view, /s\.trending_score > 0[\s\S]+rank\(\) OVER/);
+  assert.match(LEADERBOARD_SQL, /ORDER BY l\.board_rank\s+LIMIT \$1/);
+  assert.match(MEMBER_ARTICLES_SQL, /FROM public\.public_articles/);
+});
+
 test('article list queries use the public view and expose only public fields', () => {
   const built = buildFetchArticlesQuery({ site: 'nvidia', topic: 'AI' });
   const viewRelation = new RegExp(`FROM\\s+${PUBLIC_ARTICLES_RELATION.replace('.', '\\.')}`, 'i');
@@ -227,18 +236,18 @@ test('article list queries use the public view and expose only public fields', (
   // view build a regexp_replace for every row, which is the cost the split removes.
   assert.doesNotMatch(built.text, /\bexcerpt\b/i);
   assert.match(ARTICLE_PAGE_SQL, /\bexcerpt\b/i);
-  assert.match(built.text, /\bis_lead\b/i);
+  assert.match(built.text, /ORDER BY published_ts DESC NULLS LAST, fetched_at DESC, site, url/);
   assert.match(ARTICLE_PAGE_SQL, /\bis_lead\b/i);
   assert.match(built.text, /\blead_topics\b/i);
   assert.match(ARTICLE_PAGE_SQL, /\blead_topics\b/i);
-  assert.match(built.text, /\blead_selected_at\b/i);
+  assert.match(built.text, /LIMIT \$3 OFFSET \$4/);
   assert.match(ARTICLE_PAGE_SQL, /\blead_selected_at\b/i);
   // The page query binds its URLs as one array parameter, never interpolated.
   // Exploit/CVE details for the /threats cover; NULL for every other source.
   assert.match(ARTICLE_PAGE_SQL, /\bthreat\b/i);
   assert.match(ARTICLE_PAGE_SQL, /url = ANY\(\$1::text\[\]\)/);
   // Topic is an array overlap, so even one value binds as a one-element array.
-  assert.deepEqual(built.params, ['nvidia', ['AI'], WORKING_SET_LIMIT]);
+  assert.deepEqual(built.params, ['nvidia', ['AI'], DEFAULT_LIMIT, 0]);
 });
 
 test('multi-value site/topic filters build one array param per group', () => {
@@ -249,17 +258,17 @@ test('multi-value site/topic filters build one array param per group', () => {
   // Security must be found under either, which `topic = $2` could never do.
   assert.match(built.text, /topics && \$2::text\[\]/);
   assert.doesNotMatch(built.text, /\btopic = \$/);
-  assert.deepEqual(built.params, [['nvidia', 'openai'], ['AI'], WORKING_SET_LIMIT]);
+  assert.deepEqual(built.params, [['nvidia', 'openai'], ['AI'], DEFAULT_LIMIT, 0]);
 });
 
 test('not_site removes whole sources and can sit alongside a site include list', () => {
   const excludeOnly = buildFetchArticlesQuery({ notSite: 'sploitus,oss_security' });
   assert.match(excludeOnly.text, /site <> ALL\(\$1::text\[\]\)/);
   assert.doesNotMatch(excludeOnly.text, /sploitus|oss_security/);
-  assert.deepEqual(excludeOnly.params, [['sploitus', 'oss_security'], WORKING_SET_LIMIT]);
+  assert.deepEqual(excludeOnly.params, [['sploitus', 'oss_security'], DEFAULT_LIMIT, 0]);
 
   const both = buildFetchArticlesQuery({ site: 'nvidia', notSite: 'sploitus' });
-  assert.deepEqual(both.params, [['sploitus'], 'nvidia', WORKING_SET_LIMIT]);
+  assert.deepEqual(both.params, [['sploitus'], 'nvidia', DEFAULT_LIMIT, 0]);
 
   assertValidationError(() => buildFetchArticlesQuery({ notSite: ['a', 'b'] }), 'not_site');
 });
@@ -275,14 +284,14 @@ test('tag filters resolve slugs in SQL and never interpolate a value into the te
 
   assert.match(built.text, /EXISTS \(SELECT 1 FROM unnest\(COALESCE\(tags/);
   assert.doesNotMatch(built.text, /llm-release|agentic-ai/);
-  assert.deepEqual(built.params, [['llm-release', 'agentic-ai'], WORKING_SET_LIMIT]);
+  assert.deepEqual(built.params, [['llm-release', 'agentic-ai'], DEFAULT_LIMIT, 0]);
 });
 
 test('included tags are always OR\'d — there is no intersection mode to reach', () => {
   const built = buildFetchArticlesQuery({ tags: 'llm-release,agentic-ai' });
 
   // An overlap test, not a superset test: two tags widen the result.
-  assert.doesNotMatch(built.text, /COUNT\(DISTINCT|cardinality/);
+  assert.doesNotMatch(built.text, /COUNT\(DISTINCT|cardinality\(tags/);
 
   // A stale tags_mode from an older link is inert rather than an error.
   assert.deepEqual(buildFetchArticlesQuery({ tags: 'llm-release', tagsMode: 'all' }).text,
@@ -292,21 +301,21 @@ test('included tags are always OR\'d — there is no intersection mode to reach'
 test('excluded tags are ANDed as NOT and win over the same slug in the include list', () => {
   const excludeOnly = buildFetchArticlesQuery({ notTags: 'advisory' });
   assert.match(excludeOnly.text, /NOT EXISTS \(SELECT 1 FROM unnest/);
-  assert.deepEqual(excludeOnly.params, [['advisory'], WORKING_SET_LIMIT]);
+  assert.deepEqual(excludeOnly.params, [['advisory'], DEFAULT_LIMIT, 0]);
 
   // not_tags wins: 'advisory' is dropped from the include list, leaving one slug.
   const both = buildFetchArticlesQuery({ tags: 'advisory,ransomware', notTags: 'advisory' });
-  assert.deepEqual(both.params, [['advisory'], ['ransomware'], WORKING_SET_LIMIT]);
+  assert.deepEqual(both.params, [['advisory'], ['ransomware'], DEFAULT_LIMIT, 0]);
 
   // A tag filter that is entirely cancelled out adds no include clause at all.
   const cancelled = buildFetchArticlesQuery({ tags: 'advisory', notTags: 'advisory' });
-  assert.deepEqual(cancelled.params, [['advisory'], WORKING_SET_LIMIT]);
-  assert.equal((cancelled.text.match(/NOT EXISTS/g) || []).length, 1);
-  assert.equal((cancelled.text.match(/EXISTS/g) || []).length, 1);
+  assert.deepEqual(cancelled.params, [['advisory'], DEFAULT_LIMIT, 0]);
+  assert.equal((cancelled.text.match(/NOT EXISTS \(SELECT 1 FROM unnest/g) || []).length, 1);
+  assert.equal((cancelled.text.match(/EXISTS \(SELECT 1 FROM unnest/g) || []).length, 1);
 });
 
 test('an empty tag filter constrains nothing, and tag length and mode are validated', () => {
-  assert.deepEqual(buildFetchArticlesQuery({}).params, [WORKING_SET_LIMIT]);
+  assert.deepEqual(buildFetchArticlesQuery({}).params, [DEFAULT_LIMIT, 0]);
   assert.doesNotMatch(buildFetchArticlesQuery({}).text, /unnest/);
 
   assertValidationError(() => buildFetchArticlesQuery({ tags: 'x'.repeat(MAX_TAG_LENGTH + 1) }), 'tags');
@@ -609,6 +618,21 @@ test('articles API returns 400 for invalid query parameters before querying the 
   assert.match(res.body.error, /limit/);
   assert.ok(res.body.requestId);
   assert.equal(res.headers['x-request-id'], res.body.requestId);
+});
+
+test('trend endpoints reject non-decimal or repeated integer parameters with 400', async () => {
+  for (const [handler, field] of [
+    [require('../api/topic-trends'), 'limit'],
+    [require('../api/trending'), 'limit'],
+    [require('../api/trending'), 'articles_per_entity'],
+  ]) {
+    for (const bad of ['0x10', '1e1', '0b11', true, ['7']]) {
+      const res = createMockResponse();
+      await handler({ method: 'GET', query: { [field]: bad }, headers: {}, socket: {} }, res);
+      assert.equal(res.statusCode, 400, `${field}=${bad}`);
+      assert.match(res.body.error, new RegExp(field));
+    }
+  }
 });
 
 test('image proxy rejects unsupported URL protocols before fetching', async () => {

@@ -11,6 +11,7 @@
 // what makes "close on apply" mean anything — do not merge them.
 
 import { formatSiteName } from './sources';
+import { parsePublicationDate } from '../../lib/articleDates.mjs';
 
 export const EMPTY_TAG_FILTER = { in: [], not: [] };
 // `all` is the absence of a date constraint, not a range covering everything —
@@ -173,39 +174,7 @@ export const queryPredicate = (article, query) => {
 // (formatShortDate in App.jsx), so computing days in the viewer's local zone
 // would put an article in a different day than the one printed on its own row.
 
-// Matches an explicit time-of-day (e.g. "14:47" or "T09:00"). Date-only strings
-// are ambiguous: JS parses them as local time, which makes ordering depend on
-// each visitor's timezone rather than the article's actual date.
-const HAS_TIME_COMPONENT = /\d{1,2}:\d{2}/;
-
-// Mirrors lib/articles.js: "July 15th, 2026" (Zero Day Initiative) is NaN to Date.parse.
-const ORDINAL_SUFFIX = /(?<=\d)(?:st|nd|rd|th)\b/gi;
-
-export const parseDateTimestamp = (dateValue) => {
-  if (!dateValue) {
-    return 0;
-  }
-
-  const normalizedDate = String(dateValue).trim()
-    .replace(/^Published\s+/i, '')
-    .replace(ORDINAL_SUFFIX, '');
-  if (!normalizedDate) {
-    return 0;
-  }
-
-  const candidates = HAS_TIME_COMPONENT.test(normalizedDate)
-    ? [normalizedDate, `${normalizedDate} UTC`]
-    : [`${normalizedDate} UTC`, normalizedDate];
-
-  for (const candidate of candidates) {
-    const timestamp = Date.parse(candidate);
-    if (!Number.isNaN(timestamp)) {
-      return timestamp;
-    }
-  }
-
-  return 0;
-};
+export const parseDateTimestamp = (value) => parsePublicationDate(value) || 0;
 
 // The date bar counts the working set once per chip on every render, so parsing
 // each article's date on every pass would mean thousands of Date.parse calls for

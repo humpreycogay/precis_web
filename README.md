@@ -45,14 +45,24 @@ This is a React web application that displays news blog items from the Precis Sc
 - `GET /api/article-count` - Count articles for a candidate filter combination
 - `GET /api/sites` - Get list of all available sites
 - `GET /api/topics` - Get list of all available topics
-- `GET /api/topic-trends?limit=5` - Rising subject tags per topic (AI, Cyber Security) for the
-  24h / 7d / 30d windows, as `{ generated_at, windows, totals }`. Needs `sql/grant-tag-topics.sql`
-  applied to the hosted database.
+- `GET /api/trending?limit=60&articles_per_entity=20` - Heat-ranked entities with their
+  articles. Both parameters require decimal integers (`limit` 1–200, `articles_per_entity`
+  1–20); repeated values, exponents and hexadecimal are rejected with `400`.
+- `GET /api/topic-trends?limit=5` - Rising subject tags over 24h / 7d / 30d, as
+  `{ generated_at, windows, totals }`. Shares and smoothing use each topic's articles;
+  a mixed story counts once in each applicable topic and once in `All`. `totals` still
+  reports the combined `{now, prev}` per window. In 24h, tags with fewer than three
+  current mentions only fill unused slots. Date-only publications use noon UTC, capped
+  at fetch time; undated articles are excluded. `limit` is a decimal integer (1–50).
+  Needs `sql/grants.sql` and the `published_ts` public view column.
+- `GET /api/tldr?topic=AI` - The latest digest for the topic (`AI` or `Cyber Security`);
+  omit `topic` for both. Items whose article is no longer public are omitted, preserving
+  the remaining items' order. A digest can therefore have an empty `items` array.
 - `GET /api/weekly?week=YYYY-MM-DD` - The weekly summary, as `{ weeks, week_start, summaries }`:
   the weeks that have one (newest first, with their topics), and that week's summary per topic
   (intro, write-up, and the stories with links to their sources). `week` is the week's Monday;
   without it the newest week is returned. Needs `sql/2026-12-13_weekly_summaries.sql` and
-  `sql/grant-weekly-summaries.sql` applied to the hosted database.
+  `sql/grants.sql` applied to the hosted database.
 - `GET /api/image-proxy?url=...` - Proxy remote article images for browser display
 
 ### Article filters
@@ -100,7 +110,10 @@ If neither is set, local development falls back to `postgresql://localhost:5432/
 
 Production database TLS verifies server certificates by default. Use a provider connection string with `sslmode=require`, `verify-ca`, or `verify-full`. If your database provider requires a custom CA, set `PG_SSL_CA` or `POSTGRES_CA_CERT` to the PEM bundle. `PG_SSL_ALLOW_UNAUTHORIZED=true` is an explicit insecure opt-in for exceptional provider compatibility only and should not be used for normal production.
 
-Keep real database credentials only in local ignored `.env` files and Vercel Environment Variables. Do not commit real database URLs to GitHub. The public web API reads `public.public_articles`, a view that exposes only public article fields, returns a truncated `excerpt` instead of `body_text`, and excludes rows where `needs_review` is true. Use a dedicated read-only database role with access to that view only; see `sql/create-public-articles-view.sql`, `sql/create-readonly-web-role.sql`, and `sql/verify-readonly-web-role.sql`.
+Keep real database credentials only in private settings. Use `sql/install-web-role.sql` for the
+Vercel login: `sql/grants.sql` lists its allowed read models and search function. It cannot
+read the underlying articles table; `public.public_articles` exposes an excerpt and excludes
+held or hidden articles. See [DEPLOYMENT.md §3](DEPLOYMENT.md) for role installation and verification.
 
 The current moderation model is automatic publication for scraper records with `needs_review = FALSE`; scraper-flagged records are held from the public view until reviewed or re-extracted. See `docs/content-moderation.md`. Before adding admin/write features, implement the authentication, authorization, CSRF, and audit-log readiness criteria in `docs/auth-readiness.md`.
 

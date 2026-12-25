@@ -1,88 +1,53 @@
 \set ON_ERROR_STOP on
-
--- Verifies that the connected role can perform public Precis Web reads through
--- public.public_articles and has no direct internal table or schema privileges.
---
--- Usage with psql:
---   psql "$WEB_READONLY_DATABASE_URL" -f sql/verify-readonly-web-role.sql
-
-SELECT current_user AS checked_role, current_database() AS checked_database;
-
--- Read checks matching the public API surface.
-SELECT
-  url,
-  site,
-  topic,
-  title,
-  author,
-  published_at,
-  image_url,
-  excerpt,
-  fetched_at
-FROM public.public_articles
-ORDER BY fetched_at DESC NULLS LAST
-LIMIT 1;
-
-SELECT DISTINCT site
-FROM public.public_articles
-ORDER BY site
-LIMIT 1;
-
-SELECT DISTINCT topic AS name
-FROM public.public_articles
-WHERE topic IS NOT NULL
-  AND btrim(topic) <> ''
-ORDER BY name
-LIMIT 1;
-
-WITH checks AS (
-  SELECT 'public_articles SELECT' AS check_name, has_table_privilege(current_user, 'public.public_articles', 'SELECT') AS passed
-  UNION ALL
-  SELECT 'articles direct SELECT denied', NOT has_table_privilege(current_user, 'public.articles', 'SELECT')
-  UNION ALL
-  SELECT 'articles INSERT denied', NOT has_table_privilege(current_user, 'public.articles', 'INSERT')
-  UNION ALL
-  SELECT 'articles UPDATE denied', NOT has_table_privilege(current_user, 'public.articles', 'UPDATE')
-  UNION ALL
-  SELECT 'articles DELETE denied', NOT has_table_privilege(current_user, 'public.articles', 'DELETE')
-  UNION ALL
-  SELECT 'schema CREATE denied', NOT has_schema_privilege(current_user, 'public', 'CREATE')
-  UNION ALL
-  SELECT 'articles DROP denied', NOT EXISTS (
-    SELECT 1
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public'
-      AND c.relname = 'articles'
-      AND pg_catalog.pg_get_userbyid(c.relowner) = current_user
-  )
-)
-SELECT check_name, passed
-FROM checks;
-
+-- Run as the actual web login (or SET ROLE). Check effective rights including
+-- PUBLIC, inherited and column-only grants, not just information_schema rows.
 DO $$
+DECLARE
+  allowed regclass[] := ARRAY[
+    'public.public_articles'::regclass, 'public.tag_topics'::regclass,
+    'public.tldr_digests'::regclass, 'public.weekly_summaries'::regclass,
+    'public.trend_leaderboard'::regclass, 'public.entity_candidates'::regclass,
+    'public.entity_candidate_articles'::regclass];
+  search_fn regprocedure := 'public.search_public_articles(text,text[],text[],text[],text[],integer,integer)'::regprocedure;
+  obj record;
+  priv text;
 BEGIN
-  IF EXISTS (
-    WITH checks AS (
-      SELECT has_table_privilege(current_user, 'public.public_articles', 'SELECT') AS passed
-      UNION ALL SELECT NOT has_table_privilege(current_user, 'public.articles', 'SELECT')
-      UNION ALL SELECT NOT has_table_privilege(current_user, 'public.articles', 'INSERT')
-      UNION ALL SELECT NOT has_table_privilege(current_user, 'public.articles', 'UPDATE')
-      UNION ALL SELECT NOT has_table_privilege(current_user, 'public.articles', 'DELETE')
-      UNION ALL SELECT NOT has_schema_privilege(current_user, 'public', 'CREATE')
-      UNION ALL SELECT NOT EXISTS (
-        SELECT 1
-        FROM pg_class c
-        JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public'
-          AND c.relname = 'articles'
-          AND pg_catalog.pg_get_userbyid(c.relowner) = current_user
-      )
-    )
-    SELECT 1 FROM checks WHERE NOT passed
-  ) THEN
-    RAISE EXCEPTION 'Read-only privilege verification failed';
+  IF NOT has_schema_privilege('public','USAGE') OR has_schema_privilege('public','CREATE')
+     OR has_database_privilege(current_database(),'CREATE')
+     OR EXISTS (SELECT FROM pg_roles WHERE rolname=current_user AND
+                (NOT rolcanlogin OR rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls))
+     OR EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace
+                AND relowner=current_user::regrole)
+     OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='public'::regnamespace
+                AND proowner=current_user::regrole)
+     OR EXISTS (SELECT FROM pg_namespace WHERE nspowner=current_user::regrole)
+     OR EXISTS (SELECT FROM pg_auth_members WHERE member=current_user::regrole) THEN
+    RAISE EXCEPTION 'Unsafe database role: %', current_user;
   END IF;
+  FOR obj IN SELECT oid, relname FROM pg_class WHERE relnamespace='public'::regnamespace
+               AND relkind IN ('r','v','m','f','p') LOOP
+    FOR priv IN SELECT privilege_type FROM aclexplode(acldefault('r', current_user::regrole))
+    LOOP
+      IF has_table_privilege(obj.oid, priv) <> (obj.oid=ANY(allowed) AND priv='SELECT')
+         OR has_table_privilege(obj.oid, priv || ' WITH GRANT OPTION') THEN
+        RAISE EXCEPTION 'Unexpected table ACL: % %', obj.relname, priv;
+      END IF;
+    END LOOP;
+    FOREACH priv IN ARRAY ARRAY['SELECT','INSERT','UPDATE','REFERENCES'] LOOP
+      IF has_any_column_privilege(obj.oid, priv) <> (obj.oid=ANY(allowed) AND priv='SELECT')
+         OR has_any_column_privilege(obj.oid, priv || ' WITH GRANT OPTION') THEN
+        RAISE EXCEPTION 'Unexpected column ACL: % %', obj.relname, priv;
+      END IF;
+    END LOOP;
+  END LOOP;
+  IF EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace
+             AND CASE WHEN relkind='S' THEN has_sequence_privilege(oid,'SELECT,UPDATE,USAGE') END) THEN
+    RAISE EXCEPTION 'Unexpected sequence access';
+  END IF;
+  FOR obj IN SELECT oid FROM pg_proc WHERE pronamespace='public'::regnamespace LOOP
+    IF has_function_privilege(obj.oid,'EXECUTE') <> (obj.oid=search_fn)
+       OR has_function_privilege(obj.oid,'EXECUTE WITH GRANT OPTION') THEN
+      RAISE EXCEPTION 'Unexpected function ACL: %', obj.oid::regprocedure;
+    END IF;
+  END LOOP;
 END $$;
-
-\echo 'Read-only Precis Web database role verification completed.'

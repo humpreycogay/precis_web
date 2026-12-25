@@ -13,8 +13,7 @@
 -- The definition must stay the same as the one in ../scraper/blogscraper/storage.py
 -- (SCHEMA), which creates the table on staging by itself.
 --
--- The read-only web role is not granted SELECT here: /api/weekly's grant is its own file,
--- grant-weekly-summaries.sql, to be run after this one.
+-- Install the complete web ACL after the read models: sql/install-web-role.sql.
 --
 -- Usage with psql and an owner/admin credential, on the hosted database:
 --   psql "$ADMIN_DATABASE_URL" -f sql/2026-12-13_weekly_summaries.sql

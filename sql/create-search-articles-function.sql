@@ -74,7 +74,8 @@ RETURNS TABLE (
   summary text,
   tags text[],
   is_lead boolean,
-  total_count bigint
+  total_count bigint,
+  published_ts timestamptz
 )
 LANGUAGE sql
 STABLE
@@ -91,6 +92,7 @@ AS $$
       a.site,
       a.url,
       a.fetched_at,
+      a.published_ts,
       ts_rank_cd(
         to_tsvector('english', coalesce(a.title, '') || ' ' || coalesce(a.summary, '')),
         tsq.value
@@ -155,7 +157,7 @@ AS $$
           WHERE btrim(lower(regexp_replace(t, '[^a-zA-Z0-9]+', '-', 'g')), '-') = ANY(tag_slugs)
         )
       )
-    ORDER BY rank DESC, a.fetched_at DESC NULLS LAST
+    ORDER BY rank DESC, a.published_ts DESC NULLS LAST, a.fetched_at DESC, a.site, a.url
     -- Clamped here as well as in lib/articles.js: the function is the security
     -- boundary, so it does not rely on its caller having validated anything. Keep
     -- the ceiling in step with MAX_LIMIT there (5000) — if this one is lower it
@@ -200,10 +202,11 @@ AS $$
     a.summary,
     a.tags,
     a.is_lead,
-    m.total_count
+    m.total_count,
+    m.published_ts
   FROM matched m
   JOIN public.articles a ON a.site = m.site AND a.url = m.url
-  ORDER BY m.rank DESC, m.fetched_at DESC NULLS LAST;
+  ORDER BY m.rank DESC, m.published_ts DESC NULLS LAST, m.fetched_at DESC, m.site, m.url;
 $$;
 
 COMMENT ON FUNCTION public.search_public_articles IS
@@ -215,25 +218,8 @@ REVOKE ALL ON FUNCTION public.search_public_articles(
   text, text[], text[], text[], text[], integer, integer
 ) FROM PUBLIC;
 
--- Same default as create-readonly-web-role.sql. Override with
---   -v web_role=some_other_role
-\if :{?web_role}
-\else
-  \set web_role precis_web_readonly
-\endif
-
--- Skipped rather than failed when the role is absent, so this file also applies
--- cleanly to a single-role stage or developer database, where the API connects as
--- the owner and there is no separate read-only role to grant to.
-SELECT CASE
-  WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'web_role')
-    THEN format(
-      'GRANT EXECUTE ON FUNCTION public.search_public_articles(text, text[], text[], text[], text[], integer, integer) TO %I',
-      :'web_role'
-    )
-  ELSE format('SELECT %L AS skipped_grant_role_not_present', :'web_role')
-END
-\gexec
+-- DROP FUNCTION discarded its ACL. Reapply sql/install-web-role.sql after
+-- installing the read model; do not leave the function executable by PUBLIC.
 
 COMMIT;
 

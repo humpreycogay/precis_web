@@ -98,16 +98,22 @@ const INDEX_ROWS = Array.from({ length: 5 }, (_, i) => ({
   topics: ['AI'],
 }));
 
-function articlesResponder(text, params) {
+function articlesResponder(text, params, rows = INDEX_ROWS) {
   if (/url = ANY/.test(text)) {
     return {
-      rows: INDEX_ROWS
+      rows: rows
         .filter((row) => params[0].includes(row.url))
         .reverse()
         .map((row) => ({ ...row, title: `${row.site}/${row.url}`, excerpt: 'x' })),
     };
   }
-  return { rows: INDEX_ROWS };
+  if (/AS weight/i.test(text)) return { rows: rows.map((row) => ({ ...row, weight: 1 })) };
+  if (/AS count/i.test(text)) return { rows: [{ count: rows.length }] };
+  assert.match(text, /LIMIT \$\d+ OFFSET \$\d+/);
+  const [limit, offset] = params.slice(-2);
+  const page = rows.slice(offset, offset + limit);
+  const extra = offset ? [] : rows.slice(limit).filter((row) => row.lead_topics?.length);
+  return { rows: [...page, ...extra.map((row) => ({ ...row, extra: true }))] };
 }
 
 test('article pages carry the paging cursor and whole-working-set facets', async () => {
@@ -139,16 +145,7 @@ test('the first page carries leads from further down so the lead carousel is who
     ...row,
     lead_topics: i === 4 ? ['Cyber Security'] : [],
   }));
-  reset((text, params) => {
-    if (/url = ANY/.test(text)) {
-      return {
-        rows: rows
-          .filter((row) => params[0].includes(row.url))
-          .map((row) => ({ ...row, title: `${row.site}/${row.url}` })),
-      };
-    }
-    return { rows };
-  });
+  reset((text, params) => articlesResponder(text, params, rows));
 
   const first = await fetchArticles({ limit: 2, offset: 0, site: 'paging-leads' });
   assert.deepEqual(first.items.map((item) => item.title), ['nvidia/u0', 'nvidia/u1', 'nvidia/u4']);
@@ -159,13 +156,16 @@ test('the first page carries leads from further down so the lead carousel is who
   assert.deepEqual(later.items.map((item) => item.title), ['nvidia/u2', 'other/u1']);
 });
 
-test('page requests for the same filter reuse one index query', async () => {
-  reset(articlesResponder);
-
-  await fetchArticles({ limit: 2, offset: 0, site: 'paging-cache' });
-  await fetchArticles({ limit: 2, offset: 2, site: 'paging-cache' });
-
-  assert.equal(calls.filter((call) => !/url = ANY/.test(call.text)).length, 1);
+test('row 5001 is reachable, and offsets past the end keep the true total', async () => {
+  const rows = Array.from({ length: 5001 }, (_, i) => ({ site: 'archive', url: `row-${i}` }));
+  reset((text, params) => articlesResponder(text, params, rows));
+  const last = await fetchArticles({ limit: 1, offset: 5000 });
+  assert.equal(last.total, 5001);
+  assert.equal(last.items[0].url, 'row-5000');
+  assert.equal(last.next_offset, null);
+  const empty = await fetchArticles({ limit: 1, offset: 12000 });
+  assert.deepEqual(empty.items, []);
+  assert.equal(empty.total, 5001);
 });
 
 test('trending keeps the newest articles per entity and always its representative', () => {
@@ -229,6 +229,9 @@ test('tldr reads every topic in one query and fills missing topics with null', a
   });
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].params, [['AI', 'Cyber Security']]);
+  // An unmatched digest item (including its archived text) cannot survive this join.
+  assert.match(calls[0].text, /INNER JOIN public\.public_articles p ON p\.url = i\.item->>'article_url'/);
+  assert.match(calls[0].text, /ORDER BY i\.ord/);
 
   reset(() => ({ rows: [] }));
   assert.equal(await fetchTldr({ topic: 'Cyber Security' }), null);
