@@ -22,6 +22,16 @@ REVOKE EXECUTE ON FUNCTION public.search_public_articles(text,text[],text[],text
 GRANT EXECUTE ON FUNCTION public.search_public_articles(text,text[],text[],text[],text[],integer,integer)
   TO :"web_role";
 ALTER ROLE :"web_role" SET statement_timeout = '15s';
+-- Verify as the web role. A hosted owner (Supabase's postgres) is not a superuser, and
+-- the membership PG 16+ gives a role's creator has no SET option, so SET ROLE fails.
+-- Lend that option for this transaction only, and take back only what was lent.
+SELECT NOT pg_has_role(current_user, :'web_role', 'SET') AS lend_web_role \gset
+\if :lend_web_role
+  GRANT :"web_role" TO CURRENT_USER;
+\endif
 SET ROLE :"web_role";
 \ir verify-readonly-web-role.sql
 RESET ROLE;
+\if :lend_web_role
+  REVOKE :"web_role" FROM CURRENT_USER;
+\endif
