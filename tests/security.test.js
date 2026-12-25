@@ -250,6 +250,17 @@ test('article list queries use the public view and expose only public fields', (
   assert.deepEqual(built.params, ['nvidia', ['AI'], DEFAULT_LIMIT, 0]);
 });
 
+test('paging is done in SQL, so the 5,001st article and deeper offsets are reachable', () => {
+  // The old 5,000-row window and 10,000-offset cap hid every older article from the list.
+  // V3Execution 6.1: the page is an ORDER BY + OFFSET over the whole filtered set.
+  const deep = buildFetchArticlesQuery({ limit: 1, offset: 5000 });
+  assert.deepEqual(deep.params, [1, 5000]);
+  assert.match(deep.text, /ORDER BY published_ts DESC NULLS LAST, fetched_at DESC, site, url\s+LIMIT \$1 OFFSET \$2/);
+  assert.doesNotMatch(deep.text, /\b5000\b|\b10000\b/);
+
+  assert.deepEqual(buildFetchArticlesQuery({ limit: MAX_LIMIT, offset: MAX_OFFSET }).params, [MAX_LIMIT, MAX_OFFSET]);
+});
+
 test('multi-value site/topic filters build one array param per group', () => {
   const built = buildFetchArticlesQuery({ site: 'nvidia,openai', topic: 'AI' });
 
