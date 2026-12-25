@@ -52,6 +52,10 @@
   ],
   "routes": [
     {
+      "src": "/api/status",
+      "dest": "/api/health.js?route=status"
+    },
+    {
       "src": "/api/articles/([^/]+)",
       "dest": "/api/articles/[site].js?site=$1"
     },
