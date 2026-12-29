@@ -6,10 +6,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
  * means the boot splash and the in-app loader are the same picture, and the
  * handoff between them is invisible.
  *
- * public/loader/ holds three scenes with the same window.PrecisLoader
- * contract; pick.js loads one of them at random per visit, and this component
- * works with whichever it was. Each has a standalone preview (loader.html,
- * sorter.html, crew.html). */
+ * public/loader/ holds several scenes with the same window.PrecisLoader
+ * contract; pick.js loads one per visit (at random, or the New Year fireworks
+ * in season), and this component works with whichever it was. Each has a
+ * standalone preview (loader.html, sorter.html, crew.html, fireworks.html). */
 
 // Inline rather than a class, deliberately: this is what renders when the
 // loader's own assets did not arrive, so it must not depend on them either.
@@ -47,7 +47,8 @@ const FALLBACK_HEADLINE_STYLE = {
  * public/loader/loader.js, sorter.js and crew.js): the sorting line opens its
  * two trays into the lead and Rising Now panels and lays its cards down as
  * these rows, the workshop does the same with its board and cards, and the
- * wire desk flies its cards to all three.
+ * wire desk flies its cards to all three. The fireworks (fireworks.js) set off
+ * their last volley over them.
  *
  * Resolved at teardown rather than up front, because none of this exists until
  * the edition renders -- and when it does not (a search is active, an empty
