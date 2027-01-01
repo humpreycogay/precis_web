@@ -93,6 +93,21 @@ describe('displayHeadline', () => {
 const meta = () => document.querySelector('.weekly-meta').textContent;
 
 describe('WeeklyPage', () => {
+  test('says when a story is withheld, and shows the others without the intro', async () => {
+    const ai = summary('AI', '2026-12-07', { intro: '', body: '', withheld_stories: 1 });
+    axios.get.mockResolvedValue({ data: { weeks: WEEKS, week_start: '2026-12-07', summaries: { AI: ai, 'Cyber Security': null } } });
+    renderPage();
+    expect(await screen.findByText(/1 story is withheld from this week/)).toBeInTheDocument();
+    expect(screen.getByText(/What happened, in a/)).toBeInTheDocument();
+    expect(meta()).toContain('1 story ');
+  });
+
+  test('says nothing about withheld stories when there are none', async () => {
+    renderPage();
+    await screen.findByText('AI intro for 2026-12-07.');
+    expect(screen.queryByText(/withheld/)).not.toBeInTheDocument();
+  });
+
   test('opens on the latest week with its intro, numbered summary and source links', async () => {
     renderPage();
 

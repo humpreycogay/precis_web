@@ -40,6 +40,8 @@ GRANT INSERT(candidate_key,tokens,display_name,representative_url,representative
   ON public.entity_candidates TO precis_publisher;
 GRANT INSERT, DELETE ON public.entity_candidate_articles,public.entity_candidate_scores TO precis_publisher;
 GRANT INSERT(topic,generated_at,items,model,prompt_version), DELETE ON public.tldr_digests TO precis_publisher;
+-- To mark the sources of a weekly story whose article was corrected (publish.py, withdraw_weekly).
+GRANT SELECT(topic,week_start,generated_at,stories), UPDATE(stories) ON public.weekly_summaries TO precis_publisher;
 -- Candidate selection for tldr_all --remote, not permissions to score or claim jobs.
 GRANT SELECT(candidate_key, heat, board_rank) ON public.trend_leaderboard TO precis_publisher;
 GRANT SELECT(site) ON public.hidden_sites TO precis_publisher;
