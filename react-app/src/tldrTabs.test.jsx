@@ -46,6 +46,36 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+describe('a late or empty digest', () => {
+  const digestFrom = (hoursAgo, items) => axios.get.mockResolvedValue({
+    data: {
+      digests: {
+        AI: { topic: 'AI', generated_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), items },
+        'Cyber Security': null,
+      },
+    },
+  });
+
+  test('is called late only once a run was missed', async () => {
+    digestFrom(17, [digestItem(1, 'AI')]);
+    const { unmount } = renderAt('/tldr');
+    await screen.findByText('AI summary 1.');
+    expect(screen.queryByText(/digest is late/)).not.toBeInTheDocument();
+    unmount();
+
+    digestFrom(25, [digestItem(1, 'AI')]);
+    renderAt('/tldr');
+    expect(await screen.findByText(/The next AI digest is late/)).toBeInTheDocument();
+    expect(screen.getByText('AI summary 1.')).toBeInTheDocument();
+  });
+
+  test('with every item withdrawn says so without blaming the run', async () => {
+    digestFrom(1, []);
+    renderAt('/tldr');
+    expect(await screen.findByText(/nothing to show in the AI digest/)).toBeInTheDocument();
+  });
+});
+
 describe('TLDR tabs', () => {
   test('offers AI and Cyber Security only, opening on AI', async () => {
     renderAt('/tldr');

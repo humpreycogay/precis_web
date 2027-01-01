@@ -110,6 +110,12 @@ const TldrItem = ({ item, topic, showArt, feature = null, trioEnd = false }) => 
   );
 };
 
+// A digest is written after each scrape, every 12 hours. In December 2026 an ordinary one came
+// at most 17 hours after the one before, and one after a missed run at least 23.
+const DELAYED_AFTER_MS = 20 * 60 * 60 * 1000;
+
+export const isDelayed = (generatedAt, now = Date.now()) => now - new Date(generatedAt).getTime() > DELAYED_AFTER_MS;
+
 const TldrPanel = ({ section, digest, view }) => {
   const items = itemsOf(digest);
   const listRef = useRevealOnScroll([view, section.slug, items.map((item) => item.article_url).join('\n')]);
@@ -124,12 +130,17 @@ const TldrPanel = ({ section, digest, view }) => {
       {digest?.generated_at && (
         <p className="tldr-generated-at">Updated {formatRelativeTime(digest.generated_at)}</p>
       )}
+      {digest && isDelayed(digest.generated_at) && (
+        <p className="tldr-note" role="note">
+          The next {section.title} digest is late. This is the last one that passed its checks.
+        </p>
+      )}
 
       {!digest && (
         <p className="tldr-note">No digest has been generated for {section.title} yet.</p>
       )}
       {digest && items.length === 0 && (
-        <p className="tldr-note">The last run for {section.title} produced no verified items.</p>
+        <p className="tldr-note">There is nothing to show in the {section.title} digest right now.</p>
       )}
       {items.length > 0 && (
         <ol className={`tldr-list tldr-list--${view}`} ref={listRef}>

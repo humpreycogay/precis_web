@@ -278,6 +278,7 @@ const WeeklyPanel = ({
   // that write-up failed its check, `body` is only the summaries joined.
   const paragraphs = !perStory && summary?.composed ? paragraphsOf(summary.body) : [];
   const hasText = perStory || paragraphs.length > 0;
+  const withheld = Number(summary?.withheld_stories) || 0;
 
   return (
     <section
@@ -298,6 +299,14 @@ const WeeklyPanel = ({
       )}
 
       {summary && intro && <p className="weekly-lede">{intro}</p>}
+
+      {withheld > 0 && (
+        <p className="tldr-note" role="note">
+          {withheld === 1 ? '1 story is' : `${withheld} stories are`} withheld from this week, because an
+          article behind {withheld === 1 ? 'it' : 'them'} was corrected or withdrawn after the
+          summary was written.
+        </p>
+      )}
 
       {summary && stories.length > 0 && (
         <div className="weekly-graphics">

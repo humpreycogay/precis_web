@@ -263,6 +263,13 @@ test('weekly lists the weeks, then reads the newest one for every topic', async 
   assert.doesNotMatch(calls[1].text, /FROM\s+(?:public\.)?articles\b/i);
   assert.match(calls[1].text, /to_char\(w\.week_start, 'YYYY-MM-DD'\)/);
   assert.match(calls[1].text, /\$1::date/);
+  // A story with one hidden or corrected source is withheld whole, and the text that tells of
+  // every story with it: which source a claim came from is not recorded.
+  assert.match(calls[1].text, /shown\.url IS NOT NULL AND src\.source->'corrected' IS DISTINCT FROM 'true'::jsonb/);
+  assert.match(calls[1].text, /FILTER \(WHERE visible\.intact\)/);
+  for (const column of ['intro', 'body']) {
+    assert.match(calls[1].text, new RegExp(`CASE WHEN told\\.withheld = 0 THEN w\\.${column} ELSE '' END`));
+  }
 });
 
 test('weekly reads the week it is asked for, and an empty table is not an error', async () => {
